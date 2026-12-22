@@ -80,7 +80,7 @@ FIGURES.screen = (el) => {
       `<text transform="translate(${x0 - 12} ${y0 - 135}) rotate(-90)" text-anchor="middle">360 high</text>` +
       dot(q, 9, 'f-pink') +
       text([q[0] + (right ? -14 : 14), q[1] - 14], `pixel (${p.x + 240}, ${p.y + 180})`, 't-paper bold', right ? 'end' : 'start'));
-    note.innerHTML = `From the center: <b class="x">${$n(p.x)}</b> across, <b class="y">${$n(p.y)}</b> up. &nbsp;As a pixel: <b class="x">${$n(p.x)} + 240 = ${p.x + 240}</b>, <b class="y">${$n(p.y)} + 180 = ${p.y + 180}</b>.`;
+    note.innerHTML = `From the center: <b class="x">${$n(p.x)}</b> across, <b class="y">${$n(p.y)}</b> up. <br>As a pixel: <b class="x">${$n(p.x)} + 240 = ${p.x + 240}</b>, <b class="y">${$n(p.y)} + 180 = ${p.y + 180}</b>.`;
   };
   const note = document.createElement('p');
   note.className = 'readout';
@@ -101,7 +101,7 @@ FIGURES.axes = (el) => {
   el.innerHTML = '<div class="canvas">' + svg(480, 230, 'Three axes from your eye: x to the right, y up, z forward',
     arrow(o, [o[0] + 110, o[1] + 22], 's-x') + text([o[0] + 118, o[1] + 34], 'x: right', 'x bold') +
     arrow(o, [o[0], 40], 's-y') + text([o[0] - 10, 34], 'y: up', 'y bold', 'middle') +
-    arrow(o, [o[0] + 290, o[1] - 122], 's-z') + text([o[0] + 215, 34], 'z: away from you', 'z bold') +
+    arrow(o, [o[0] + 290, o[1] - 122], 's-z') + text([o[0] + 215, 34], 'z: away from you', 'z bold') + text([o[0] + 232, o[1] + 34], 'a crate') +
     [[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7],[0,1],[1,2],[2,3],[3,0]].map(([a, b]) => line(pts[a], pts[b], 's-soft')).join('') +
     dot(o, 9, 'f-pink') + text([o[0] - 14, o[1] + 26], 'your eye, at (0, 0, 0)', '', 'middle')) + '</div>';
 };
@@ -206,42 +206,65 @@ FIGURES.cameraLie = (el) => {
 
 const side = (a, b, p) => (b[1] - a[1]) * (p[0] - a[0]) - (b[0] - a[0]) * (p[1] - a[1]);
 
-FIGURES.edge = (el) => {
-  // One square is one unit and a sits at (0, 0), so the sum is easy to follow. The blue line is
-  // the distance from the edge to p at p's height, which is what the formula measures.
-  const U = 28, O = [240, 230];
-  const M = (x, y) => [O[0] + x * U, O[1] - y * U];
-  const at = { p: [5, 4], b: [3, 6] };
+// A grid with a in the middle and two points to drag: b and p. One square is one unit.
+// `turned` scores p against the edge's normal instead of the edge itself.
+function scoreFigure(el, turned) {
+  const U = 28, O = [240, 132];
+  const M = ([x, y]) => [O[0] + x * U, O[1] - y * U];
+  const at = { p: [5, 1], b: [2, 4] };
   el.innerHTML = '<div class="canvas clip"></div><p class="readout"></p>';
   const holder = el.firstChild;
+  const label = (q, dx, dy, s, cls = '') => text([M(q)[0] + dx, M(q)[1] + dy], s, 'bold ' + cls, 'middle');
+  const grid = Array.from({ length: 17 }, (_, i) => line([M([i - 8, 0])[0], 0], [M([i - 8, 0])[0], 264], 's-faint')).join('') +
+    Array.from({ length: 9 }, (_, i) => line([0, M([0, i - 4])[1]], [480, M([0, i - 4])[1]], 's-faint')).join('');
   const draw = () => {
     const { p, b } = at;
-    const v = side([0, 0], b, p);
-    const gap = b[1] ? v / b[1] : null; // a flat edge has no "at p's height"
-    const tone = v > 0 ? 'y' : v < 0 ? 'x' : 'ink';
-    const far = (k, m) => M(b[0] * k + b[1] * m, b[1] * k - b[0] * m); // k along the edge, m to its right
-    const label = (q, s) => text([q[0], q[1]], s, 'bold', 'middle');
-    holder.innerHTML = svg(480, 260, 'An edge from a to b, and a point p. Both b and p can be dragged',
-      poly([far(-20, 0), far(20, 0), far(20, 20), far(-20, 20)], 'half') +
-      Array.from({ length: 17 }, (_, i) => line([M(i - 8, 0)[0], 0], [M(i - 8, 0)[0], 260], 's-faint')).join('') +
-      Array.from({ length: 10 }, (_, i) => line([0, M(0, i - 1)[1]], [480, M(0, i - 1)[1]], 's-faint')).join('') +
-      arrow(M(0, 0), M(...b), 's-ink') + dot(M(...b), 9, 'f-ink') + label([M(0, 0)[0], M(0, 0)[1] + 20], 'a') + label([M(...b)[0] - 18, M(...b)[1] + 5], 'b') +
-      line(far(-20, 0), far(20, 0), 's-soft') + (gap === null ? '' : line(M(p[0] - gap, p[1]), M(...p), 's-z fat') + label([M(p[0] - gap / 2, p[1])[0], M(0, p[1])[1] - 10], gap ? `<tspan class="z">${$n(Math.abs(gap), 1)} ${gap > 0 ? 'right' : 'left'}</tspan>` : '')) + dot(M(...p), 9, 'f-pink') + label([M(...p)[0] + 18, M(...p)[1] + 5], 'p') +
-      text([466, 248], 'green: right of the edge', 'y bold', 'end'));
-    el.children[1].innerHTML = `a = (0, 0), b = (${$n(b[0])}, ${$n(b[1])}), p = (${$n(p[0])}, ${$n(p[1])})<br>${$n(b[1])} \u00d7 ${$n(p[0])} \u2212 ${$n(b[0])} \u00d7 ${$n(p[1])} = <b class="${tone}">${$n(v)}</b>` +
-      (gap === null ? '' : ` &nbsp; (blue <b class="z">${$n(gap, 1)}</b> \u00d7 height ${b[1]})`);
+    const n = turned ? [b[1], -b[0]] : b; // the arrow that p is compared with
+    const v = n[0] * p[0] + n[1] * p[1];
+    const far = (k, m) => M([n[0] * k - n[1] * m, n[1] * k + n[0] * m]); // k along n, m sideways
+    holder.innerHTML = svg(480, 264, turned ? 'An edge, its normal, and the arrow to p' : 'The arrow to b and the arrow to p',
+      poly([far(0, -20), far(0, 20), far(20, 20), far(20, -20)], 'half') + grid + line(far(0, -20), far(0, 20), 's-soft') +
+      arrow(M([0, 0]), M(b), 's-ink') + (turned ? arrow(M([0, 0]), M(n), 's-sun') + label(n, 0, 20, 'normal') : '') +
+      arrow(M([0, 0]), M(p), 's-pink') + dot(M(b), 9) + dot(M(p), 9, 'f-pink') + dot(M([0, 0]), 5) +
+      label([0, 0], -14, 5, 'a') + label(b, -18, 5, 'b') + label(p, 18, 5, 'p'));
+    const word = v > 0 ? (turned ? 'right' : 'ahead') : v < 0 ? (turned ? 'left' : 'behind') : turned ? 'on the line' : 'exactly to the side';
+    const vec = (q) => `(<b class="x">${$n(q[0])}</b>, <b class="y">${$n(q[1])}</b>)`;
+    el.children[1].innerHTML = `${turned ? 'Normal' : 'Arrow to b'} ${vec(n)}, arrow to p ${vec(p)}<br><b class="x">${$n(n[0])} \u00d7 ${$n(p[0])}</b> + <b class="y">${$n(n[1])} \u00d7 ${$n(p[1])}</b> = <b>${$n(v)}</b>: ${word}`;
   };
   draw();
   let grabbed = 'p';
-  holder.addEventListener('pointerdown', (e) => { grabbed = null; });
+  holder.addEventListener('pointerdown', () => { grabbed = null; });
   draggable(holder, (x, y) => {
-    const near = (q) => Math.hypot(M(...q)[0] - x, M(...q)[1] - y);
+    const near = (q) => Math.hypot(M(q)[0] - x, M(q)[1] - y);
     grabbed ||= near(at.b) < near(at.p) ? 'b' : 'p';
-    const q = [clamp(Math.round((x - O[0]) / U), -8, 8), clamp(Math.round((O[1] - y) / U), 0, 7)];
-    if (grabbed === 'b' && !q[0] && !q[1]) return; // an edge needs some length
+    const q = [clamp(Math.round((x - O[0]) / U), -8, 8), clamp(Math.round((O[1] - y) / U), -4, 4)];
+    if (grabbed === 'b' && !q[0] && !q[1]) return; // an arrow needs some length
     at[grabbed] = q;
     draw();
   });
+}
+FIGURES.ahead = (el) => scoreFigure(el, false);
+FIGURES.edge = (el) => scoreFigure(el, true);
+
+// The arrow (2, 4) and its two parts, turning a quarter turn clockwise to (4, -2).
+FIGURES.turn = (el) => {
+  el.innerHTML = '<div class="canvas clip"></div>';
+  const U = 32, O = [190, 150];
+  player(el, 'fig-turn', 'Turn', 5, (t) => {
+    const k = clamp((t - 0.2) / 0.45, 0, 1);
+    const ang = (k * k * (3 - 2 * k) * Math.PI) / 2;
+    const R = ([x, y]) => [O[0] + (x * Math.cos(ang) + y * Math.sin(ang)) * U, O[1] - (y * Math.cos(ang) - x * Math.sin(ang)) * U];
+    const [a, c, b] = [[0, 0], [0, 4], [2, 4]].map(R);
+    const mid = (p, q, dx, dy) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy + 5];
+    const out = 18; // labels sit outside the corner
+    const away = ([x, y]) => [x * Math.cos(ang) + y * Math.sin(ang), -(y * Math.cos(ang) - x * Math.sin(ang))];
+    const l1 = away([-out, 0]), l2 = away([0, out]);
+    el.firstChild.innerHTML = svg(480, 240, 'An arrow and its two parts, turning a quarter turn clockwise',
+      Array.from({ length: 16 }, (_, i) => line([O[0] + (i - 5) * U, 0], [O[0] + (i - 5) * U, 240], 's-faint')).join('') + Array.from({ length: 8 }, (_, i) => line([0, O[1] + (i - 4) * U], [480, O[1] + (i - 4) * U], 's-faint')).join('') +
+      line(a, c, 's-y fat') + line(c, b, 's-x fat') + arrow(a, b, k === 1 ? 's-sun' : 's-ink') + dot(a, 5) +
+      text(mid(a, c, ...l1), '4', 'y bold', 'middle') + text(mid(c, b, ...l2), '2', 'x bold', 'middle') +
+      (k === 0 ? text([b[0] + 12, b[1] + 6], '2 right, 4 up', 'bold') : k === 1 ? text([b[0] + 12, b[1] + 6], '4 right, 2 down', 'bold') : ''));
+  }, 0.8);
 };
 
 FIGURES.inside = (el) => {
@@ -319,7 +342,7 @@ FIGURES.light = (el) => {
     el.firstChild.innerHTML = svg(480, 270, 'A light and a tilted surface with its normal, and how bright the surface is',
       dot(at(s, 112), 14, 'f-sun') + arrow(o, at(s, 90), 's-pink') + poly([corner(-70, 0), corner(70, 0), corner(70, -13), corner(-70, -13)], 'f-wood') + arrow(o, at(n, 72), 's-sun') +
       `<rect x="340" y="70" width="110" height="110" rx="4" fill="rgb(${rgb})"/>` + text([395, 203], 'how it looks', '', 'middle') +
-      text([12, 24], 'pink: toLight', 'pink bold') + text([12, 44], 'yellow: normal', 'bold'));
+      text([12, 24], 'pink: toLight', 'pink bold') + text([12, 44], 'yellow: normal', 'sun bold'));
     const f = (v) => $n(v, 1);
     el.children[1].innerHTML = `normal (<b class="x">${f(n[0])}</b>, <b class="y">${f(n[1])}</b>), toLight (<b class="x">${f(s[0])}</b>, <b class="y">${f(s[1])}</b>)<br><b class="x">${f(n[0])} \u00d7 ${f(s[0])}</b> + <b class="y">${f(n[1])} \u00d7 ${f(s[1])}</b> = facing <b>${f(score)}</b>`;
   };
@@ -416,7 +439,7 @@ FIGURES.halfway = (el) => {
     dot(eye, 8) + text([eye[0] - 8, eye[1] - 14], 'eye', '', 'middle') +
     text([X(2), floor + 24], 'near edge', '', 'middle') + text([X(10) - 8, floor + 24], 'far edge', '', 'middle') +
     text([X(2), floor + 42], 'z = 2', 'z bold', 'middle') + text([X(10) - 8, floor + 42], 'z = 10', 'z bold', 'middle') +
-    dot([X(z), floor], 7, 'f-pink') + text([X(z) + 12, floor - 14], 'where it lands', 'pink bold') +
+    dot([X(z), floor], 7, 'f-pink') + text([X(z) + 12, floor - 14], 'lands here, 17% of the way', 'pink bold') +
     line([108, midY], [X(win) - 8, midY], 's-pink') + text([102, midY - 3], 'halfway on', 'pink bold', 'end') + text([102, midY + 14], 'the window', 'pink bold', 'end') +
     dot([X(6), floor], 6, 'f-ink') + text([X(6), floor + 24], 'halfway on the floor', '', 'middle')) + '</div>';
 };

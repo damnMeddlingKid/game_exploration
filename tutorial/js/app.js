@@ -83,7 +83,7 @@
 <section class="hero">
   <div>
     <h1>Build a 3D renderer from scratch</h1>
-    <p>Eight short chapters. In each one you read a little, write one or two small JavaScript functions, and see the result right away. By the end your own code draws this picture, pixel by pixel.</p>
+    <p>Nine short chapters. In each one you read a little, write one or two small JavaScript functions, and see the result right away. By the end your own code draws this picture, pixel by pixel.</p>
     <p>You need to know how to write a function. For math, plus, minus, times and divide are enough.</p>
     <a class="button" href="#${next.id}">${begun ? 'Continue with chapter ' + (CHAPTERS.indexOf(next) + 1) : 'Start chapter 1'}</a>
   </div>
@@ -94,7 +94,7 @@
   <ol>${CHAPTERS.map((c) => `<li><a href="#${c.id}">${c.title}</a>${passed(c) ? ' <span class="tick">done</span>' : ''}</li>`).join('')}</ol>
   <p>Every chapter uses the functions you wrote before it. Your code is saved in this browser.</p>
 </section>`;
-    const viewer = makeViewer(main.querySelector('canvas'), freshState({ chapter: 8, scene: 'everything' }));
+    const viewer = makeViewer(main.querySelector('canvas'), freshState({ chapter: 9, scene: 'everything' }));
     viewer.load(solutions(), false);
     stopPage = viewer.stop;
   }
@@ -137,10 +137,10 @@ if (insideTriangle(a, b, c, p) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
     const copy = main.querySelector('#copy');
     copy.onclick = () => navigator.clipboard.writeText(code).then(() => { copy.textContent = 'Copied'; }, () => { copy.textContent = 'Select the text below to copy it'; });
     const canvas = main.querySelector('canvas');
-    const state = freshState({ chapter: 8, scene: 'everything' });
+    const state = freshState({ chapter: 9, scene: 'everything' });
     const release = steer(canvas, [], state);
     const viewer = makeViewer(canvas, state);
-    viewer.load(partsBefore(9), false);
+    viewer.load(partsBefore(10), false);
     stopPage = () => { viewer.stop(); release(); };
   }
 
@@ -255,7 +255,8 @@ if (insideTriangle(a, b, c, p) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
             if (view.passScene) showScene(view.passScene);
           }
           // Part 2 still holds the starter code, so don't call it wrong yet.
-          const waiting = half && c.parts.second && code.includes(c.parts.second);
+          const bare = (text) => text.replace(/\/\/.*$/gm, '').replace(/\s+/g, '');
+          const waiting = half && c.parts.second && bare(code).includes(bare(c.parts.second));
           result.innerHTML = `
 <ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : `${half ? `<li class="ok"><b>Part 1</b><span>Done! ${c.parts.done}</span></li>` : ''}<li class="no"><b>${half ? 'Part 2' : 'Not yet'}</b><span>${waiting ? 'Not started yet. Keep reading.' : `${escapeHtml(first.label)}<em>${escapeHtml(first.detail)}</em><small>${checks.filter((k) => k.ok).length} of ${checks.length} checks pass</small>`}</span></li>`}</ul>
 ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.id : 'finish'}">${next ? `Next: ${next.title}` : 'See what you built'}</a></div>` : ''}${printLogs()}`;

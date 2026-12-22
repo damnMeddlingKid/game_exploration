@@ -132,7 +132,7 @@ figcaption { font-size: 15px; line-height: 1.45; color: var(--dim); margin-top: 
 .check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px } .check input { width: 20px; height: 20px; accent-color: var(--hot) }
 svg text { font: 14px 'Atkinson Hyperlegible Next', system-ui, sans-serif; fill: var(--ink) }
 svg .bold { font-weight: 700 } svg .dim { fill: var(--dim) } svg .t-paper { fill: var(--paper) }
-svg tspan.z { fill: var(--z) }
+svg text.sun { fill: light-dark(#946800, #f0b93a) }
 svg text.x { fill: var(--x) } svg text.y { fill: var(--y) } svg text.z { fill: var(--z) } svg text.pink { fill: var(--pink) }
 svg .halo { fill: #fff; stroke: #000; stroke-width: 4px; paint-order: stroke; font-size: 16px }
 svg line { stroke-width: 1.5 } svg .thick { stroke-width: 3 } svg .fat { stroke-width: 6 } svg .dash { stroke-dasharray: 6 5; stroke-width: 2 }

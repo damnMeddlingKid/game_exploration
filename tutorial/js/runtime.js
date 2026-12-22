@@ -157,7 +157,7 @@ function runtimeTail() {
     const maxX = Math.min(WIDTH - 1, Math.ceil(Math.max(a.x, b.x, c.x)));
     const minY = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y)));
     const maxY = Math.min(HEIGHT - 1, Math.ceil(Math.max(a.y, b.y, c.y)));
-    const total = chapter >= 7 ? edge(a, b, c) : 1;
+    const total = chapter >= 8 ? edge(a, b, c) : 1;
     const corners = uvs && [a, b, c].map((p, i) => ({ u: uvs[i].u, v: uvs[i].v, z: p.z }));
 
     for (let y = minY; y <= maxY; y++) {
@@ -165,7 +165,7 @@ function runtimeTail() {
         const p = { x: x + 0.5, y: y + 0.5 };
         if (!insideTriangle(a, b, c, p)) continue;
         let [r, g, bl] = color;
-        if (chapter >= 7) {
+        if (chapter >= 8) {
           const w = { a: edge(b, c, p) / total, b: edge(c, a, p) / total, c: edge(a, b, p) / total };
           const depth = 1 / (w.a / a.z + w.b / b.z + w.c / c.z);
           if (!isClosest(x, y, depth, depthBuffer)) continue;
@@ -215,18 +215,17 @@ function runtimeTail() {
       if (!a || !b || !c) return;
       let color = object.color;
       let light = 1;
-      if (object.arrows) color = [WOOD, PINK, BLUE][(n >> 1) % 3];
-      if (chapter === 5) color = TRI_COLORS[n % TRI_COLORS.length];
-      if (chapter >= 6) {
+      if (chapter === 6) color = TRI_COLORS[n % TRI_COLORS.length];
+      if (chapter >= 7) {
         const normal = faceNormal(world[i], world[j], world[k]);
         light = brightness(normal, TO_LIGHT);
       }
-      const texture = chapter >= 8 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
+      const texture = chapter >= 9 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
       fillTriangle(a, b, c, color, model.uvs && model.uvs[n], texture, light, chapter);
     });
     if (object.arrows) drawNormals(model, world, camera);
     // Outlines show where a crate is until the reader's code fills it.
-    if (chapter === 5 && painted === before) drawWire(view, model.edges, [140, 126, 172], false);
+    if (chapter === 6 && painted === before) drawWire(view, model.edges, [140, 126, 172], false);
   }
 
   // ---------- scenes, one or more per chapter ----------
@@ -255,7 +254,7 @@ function runtimeTail() {
   const SCENES = {
     crates: threeCrates,
     crate: (t) => [{ model: 'crate', position: at(0, -0.2, 4.4), angle: t * 0.6, color: WOOD, texture: 'crate' }],
-    normals: (t) => [{ model: 'crate', position: at(0, -1.5, 6.2), angle: 0.7 + t * 0.4, arrows: true }],
+    normals: (t) => [{ model: 'crate', position: at(0, -1.5, 6.2), angle: 0.7 + t * 0.4, color: WOOD, arrows: true }],
     monkey: (t) => [{ model: 'monkey', position: at(0, 0, 3.6), angle: Math.sin(t * 0.6) * 0.9, color: [226, 190, 160] }],
     // The near crate is listed first, so without a depth buffer the far one covers it.
     overlap: (t) => [
@@ -271,6 +270,28 @@ function runtimeTail() {
     ],
   };
 
+  // Ask the reader's function about every pixel: green for positive, red for negative.
+  function paintSides(scene, t) {
+    const a = { x: WIDTH / 2, y: HEIGHT / 2 };
+    const b = { x: a.x + 110 * Math.sin(0.5 + t * 0.4), y: a.y + 110 * Math.cos(0.5 + t * 0.4) };
+    const ab = { x: b.x - a.x, y: b.y - a.y };
+    for (let y = 0; y < HEIGHT; y++) {
+      for (let x = 0; x < WIDTH; x++) {
+        const p = { x: x + 0.5, y: y + 0.5 };
+        const score = scene === 'ahead' ? dot(ab, { x: p.x - a.x, y: p.y - a.y }) : edge(a, b, p);
+        if (score > 0) setPixel(x, y, 52, 128, 84);
+        else if (score < 0) setPixel(x, y, 142, 56, 66);
+      }
+    }
+    // The arrow from a to b.
+    const [ux, uy] = [ab.x / 110, ab.y / 110];
+    for (let d = -2; d <= 2; d++) {
+      drawLine({ x: a.x - uy * d, y: a.y + ux * d }, { x: b.x - uy * d, y: b.y + ux * d }, 255, 255, 255);
+      for (const s of [-1, 1]) drawLine({ x: b.x + ux * d, y: b.y + uy * d }, { x: b.x + ux * d - 20 * ux + s * 14 * uy, y: b.y + uy * d - 20 * uy - s * 14 * ux }, 255, 255, 255);
+    }
+    drawDot(a, 255, 205, 120, 7);
+  }
+
   function render({ chapter, scene, t, camera, distance }) {
     clear();
     if (chapter === 1) {
@@ -283,6 +304,7 @@ function runtimeTail() {
       const points = models.crate.points.map((p) => ({ x: p.x + 0.8, y: p.y - 0.6, z: p.z + distance }));
       return drawWire(points, models.crate.edges, WOOD, true);
     }
+    if (chapter === 5) return paintSides(scene, t);
     for (const object of SCENES[scene](t)) drawObject(object, camera, chapter);
   }
 
@@ -306,6 +328,7 @@ function runtimeTail() {
     const got = fn(...args);
     if (got === undefined) throw new Error(`${name} didn't return anything. Is there a return at the end?`);
     if (test(got)) return { label, ok: true };
+    if (Number.isNaN(got)) advice = 'You can\'t multiply two whole objects. Multiply their parts: x by x, y by y, and so on.';
     return { label, ok: false, detail: `Expected ${want} but got ${show(got)}. ${advice}` };
   }
 
@@ -341,31 +364,46 @@ function runtimeTail() {
       expect('Camera moves up 1 and forward 3', 'worldToView', worldToView, [{ x: 1, y: 2, z: 5 }, { position: { x: 0, y: 1, z: 3 } }], { x: 1, y: 1, z: 2 }),
     ],
     5: () => {
-      const up = [{ x: 0, y: 0 }, { x: 0, y: 10 }];
-      const a = { x: 0, y: 0 }, b = { x: 0, y: 10 }, c = { x: 10, y: 0 };
-      const flip = 'The sign is the wrong way round. Check the order of the subtraction.';
-      const zero = 'It is still returning 0.';
-      const why = (p) => (typeof edge === 'function' && edge(...up, p) === 0 ? zero : flip);
-      const first = [
-        value('edge: a point on the right side gives a positive number', 'edge', edge, [...up, { x: 4, y: 5 }], (g) => close(g, 40), '40', why({ x: 4, y: 5 })),
-        value('edge: a point on the left side gives a negative number', 'edge', edge, [...up, { x: -4, y: 5 }], (g) => close(g, -40), '-40', why({ x: -4, y: 5 })),
-        value('edge: it also works for a slanted edge', 'edge', edge, [{ x: 1, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 1 }], (g) => close(g, 10), '10', 'Measure both arrows from a.'),
-      ];
-      const agree = 'All three edges have to agree. Give each one its own >= 0, and join them with &&.';
-      const yesNo = typeof insideTriangle === 'function' && typeof insideTriangle(a, b, c, { x: 3, y: 3 }) === 'number'
-        ? 'edge returns a number, so check that each one is >= 0.' : '';
+      const parts = 'Multiply x by x and y by y, then add the two.';
+      const score = (label, p, q, want) => value(label, 'dot', dot, [p, q], (g) => close(g, want), num(want), parts);
+      // Name the slip behind a wrong side: no turn, a turn to the left, or p used instead of the arrow to p.
+      const side = (label, a, b, p) => {
+        const ab = { x: b.x - a.x, y: b.y - a.y };
+        const ap = { x: p.x - a.x, y: p.y - a.y };
+        const want = ab.y * ap.x - ab.x * ap.y;
+        const got = typeof edge === 'function' ? edge(a, b, p) : 0;
+        const slip = got === 0 ? 'It is still returning 0.'
+          : close(got, ab.x * ap.x + ab.y * ap.y) ? 'This tells you ahead or behind. Give the arrow to b its quarter turn first.'
+          : close(got, -want) ? 'Left and right are swapped. The quarter turn gives { x: ab.y, y: -ab.x }.'
+          : close(got, ab.y * p.x - ab.x * p.y) ? 'Use the arrow from a to p, not p itself.'
+          : 'Check that both arrows start at a: the end minus a.';
+        return value(label, 'edge', edge, [a, b, p], (g) => close(g, want), num(want), slip);
+      };
       return [
-        ...first,
-        value('insideTriangle: a point in the middle is inside', 'insideTriangle', insideTriangle, [a, b, c, { x: 3, y: 3 }], (g) => g === true, 'true', yesNo || 'Go around in order: a to b, b to c, c to a.'),
-        value('insideTriangle: a point exactly on an edge is inside', 'insideTriangle', insideTriangle, [a, b, c, { x: 0, y: 5 }], (g) => g === true, 'true', 'On the line edge gives 0, and that counts as inside. Use >= instead of >.'),
-        value('insideTriangle: a point past the slanted edge is outside', 'insideTriangle', insideTriangle, [a, b, c, { x: 8, y: 8 }], (g) => g === false, 'false', agree),
-        value('insideTriangle: a point left of the triangle is outside', 'insideTriangle', insideTriangle, [a, b, c, { x: -2, y: 3 }], (g) => g === false, 'false', agree),
+        score('dot: arrows that agree give a positive score', { x: 2, y: 4 }, { x: 5, y: 1 }, 14),
+        score('dot: arrows that disagree give a negative score', { x: 2, y: 4 }, { x: -3, y: -1 }, -10),
+        score('dot: arrows at a right angle give 0', { x: 2, y: 4 }, { x: 4, y: -2 }, 0),
+        side('edge: a point on the right gives a positive number', { x: 1, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 1 }),
+        side('edge: a point on the left gives a negative number', { x: 1, y: 2 }, { x: 5, y: 4 }, { x: 2, y: 6 }),
+        side('edge: it works for an edge that goes down, too', { x: 6, y: 9 }, { x: 5, y: 1 }, { x: 2, y: 4 }),
       ];
     },
     6: () => {
+      const a = { x: 0, y: 0 }, b = { x: 0, y: 10 }, c = { x: 10, y: 0 };
+      const agree = 'All three edges have to agree. Give each one its own >= 0, and join them with &&.';
+      const test = (label, p, want, advice) => value(label, 'insideTriangle', insideTriangle, [a, b, c, p], (g) => g === want, String(want), typeof insideTriangle(a, b, c, { x: 3, y: 3 }) === 'number' ? 'edge returns a number, so check that each one is >= 0.' : advice);
+      return [
+        test('A point in the middle is inside', { x: 3, y: 3 }, true, 'Go around in order: a to b, b to c, c to a.'),
+        test('A point exactly on an edge is inside', { x: 0, y: 5 }, true, 'On the line, edge gives 0, and that counts as inside. Use >= instead of >.'),
+        test('A point past the slanted edge is outside', { x: 8, y: 8 }, false, agree),
+        test('A point left of the triangle is outside', { x: -2, y: 3 }, false, agree),
+        test('A point below the triangle is outside', { x: 3, y: -2 }, false, agree),
+      ];
+    },
+    7: () => {
       const up = { x: 0, y: 1, z: 0 };
       const s = Math.SQRT1_2;
-      const formula = 'Return 0.2 + 0.8 * facing.';
+      const formula = 'Start with 0.2 and add 0.8 times facing.';
       const test = (label, normal, toLight, want, advice) => value(label, 'brightness', brightness, [normal, toLight], (g) => close(g, want), num(want), advice);
       return [
         test('Facing the light gives 1', up, up, 1, formula),
@@ -374,7 +412,7 @@ function runtimeTail() {
         test('x, y and z all count', { x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }, 0.2 + 0.8 * s, 'Check that x, y and z are each multiplied and added.'),
       ];
     },
-    7: () => {
+    8: () => {
       const buffer = new Float64Array(WIDTH * HEIGHT).fill(Infinity);
       const call = (x, y, d) => isClosest(x, y, d, buffer);
       const i = 20 * WIDTH + 10;
@@ -392,7 +430,7 @@ function runtimeTail() {
       out.push(value('Other pixels are not affected', 'isClosest', call, [11, 20, 9], (g) => g === true, 'true', 'Each pixel needs its own slot: y * WIDTH + x.'));
       return out;
     },
-    8: () => {
+    9: () => {
       const w = { a: 0.5, b: 0.25, c: 0.25 };
       const flat = [{ u: 0, v: 0, z: 4 }, { u: 0, v: 1, z: 4 }, { u: 1, v: 1, z: 4 }];
       const deep = [{ u: 0, v: 0, z: 2 }, { u: 0, v: 1, z: 8 }, { u: 1, v: 1, z: 8 }];

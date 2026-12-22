@@ -254,8 +254,10 @@ if (insideTriangle(a, b, c, p) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
             drawNav(c.id);
             if (view.passScene) showScene(view.passScene);
           }
+          // Part 2 still holds the starter code, so don't call it wrong yet.
+          const waiting = half && c.parts.second && code.includes(c.parts.second);
           result.innerHTML = `
-<ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : `${half ? `<li class="ok"><b>Part 1</b><span>Done! ${c.parts.done}</span></li>` : ''}<li class="no"><b>${half ? 'Part 2' : 'Not yet'}</b><span>${escapeHtml(first.label)}<em>${escapeHtml(first.detail)}</em><small>${checks.filter((k) => k.ok).length} of ${checks.length} checks pass</small></span></li>`}</ul>
+<ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : `${half ? `<li class="ok"><b>Part 1</b><span>Done! ${c.parts.done}</span></li>` : ''}<li class="no"><b>${half ? 'Part 2' : 'Not yet'}</b><span>${waiting ? 'Not started yet. Keep reading.' : `${escapeHtml(first.label)}<em>${escapeHtml(first.detail)}</em><small>${checks.filter((k) => k.ok).length} of ${checks.length} checks pass</small>`}</span></li>`}</ul>
 ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.id : 'finish'}">${next ? `Next: ${next.title}` : 'See what you built'}</a></div>` : ''}${printLogs()}`;
           showResult();
         },

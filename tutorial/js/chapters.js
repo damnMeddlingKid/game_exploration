@@ -1,5 +1,6 @@
 // Everything the reader reads. Each chapter: lesson HTML, starter code, hints and a solution.
 // `parts` splits an exercise in two: the first `first` checks belong to part 1.
+// While the code still contains `second`, part 2 counts as not started.
 // <figure data-fig="name"> is filled in by FIGURES.name in figures.js.
 
 const fig = (name, caption) => `<figure><div data-fig="${name}"></div><figcaption>${caption}</figcaption></figure>`;
@@ -56,7 +57,7 @@ ${fig('projection', 'Seen from the side. Move the tree and watch the pink mark o
 <p>One problem is left. The results are tiny numbers like 0.5, and half a pixel is nothing. So we multiply by a constant called <code>ZOOM</code>, which works like the zoom on a camera. We picked 300 because it looks good on this screen.</p>
 <h2>Your turn</h2>
 <p>The viewer has the 8 corners of a crate. We connect them with lines for you. Right now z is ignored and nothing is zoomed, so the whole crate is a speck in the middle.</p>
-<p>Finish <code>project</code>: divide by z, then multiply by <code>ZOOM</code>. Your <code>toScreen</code> then turns the result into a pixel. This crate sits to the right and a bit low, so it won't end up in the center.</p>
+<p>Finish <code>project</code>: divide by z, then multiply by <code>ZOOM</code>. You'll only see the crate once both steps are in. Your <code>toScreen</code> then turns the result into a pixel. This crate sits to the right and a bit low, so it won't end up in the center.</p>
 <pre class="use">const flat = project(corner);   // this chapter
 const pixel = toScreen(flat);   // chapter 1</pre>`,
     starter: `function project(point) {
@@ -86,11 +87,11 @@ const pixel = toScreen(flat);   // chapter 1</pre>`,
     step: 'World',
     names: ['localToWorld'],
     lesson: `
-<p>Last chapter's crate was 4 steps away because every corner had about 4 in its z. Now we want it to spin. The obvious way goes wrong.</p>
+<p>Last chapter's crate was 4 steps away because that distance was already baked into the z of every corner. Now we want it to spin. If we move it into place first and then spin it, something odd happens.</p>
 <p>We give you a helper, <code>rotateY(point, angle)</code>, that takes a point and returns it turned, like on a merry-go-round. A merry-go-round turns around its middle, and the middle here is always (0, 0, 0). That's where you're standing, so the crate circles around you.</p>
 <p><strong>Look at the viewer now.</strong> The starter code moves each crate to its place and then spins it. The crates fly past instead of turning on the spot.</p>
 ${fig('spin', 'Seen from above. The only difference is the order of the two steps.')}
-<p>The fix is to spin the crate while its own middle is at (0, 0, 0), and move it to its place afterwards.</p>
+<p>The fix is to spin the crate while its own middle is at (0, 0, 0), and move it to its place afterwards. The corners in our list start out that way.</p>
 <p>That gives us two sets of numbers, and both have names:</p>
 <ul>
 <li><strong>Local space</strong>: corners measured from the middle of the crate itself. These numbers stay the same wherever the crate goes.</li>
@@ -169,18 +170,18 @@ const pixel = toScreen(project(view));      // chapters 1 and 2</pre>
     title: 'Filling triangles',
     step: 'Triangles',
     names: ['edge', 'insideTriangle'],
-    parts: { first: 3, done: 'edge works. Now use it in insideTriangle.' },
+    parts: { first: 3, done: 'edge works.', second: '  // 0 or more for all three sides.\n  return false;' },
     lesson: `
 <p>Dots and lines are a skeleton. To get solid objects we fill in triangles. Any shape can be built from them: each side of a crate is two.</p>
 <p>To fill a triangle, we go through the pixels around it and ask each one: <em>are you inside?</em> If yes, color it.</p>
 ${fig('fill', 'We only test pixels in a box around the triangle, to save time.')}
 <h2>Which side of a line?</h2>
 <p>First, a smaller question. Walk along an edge from <b>a</b> to <b>b</b>. Is the point <b>p</b> on your right or on your left?</p>
-${fig('edge', 'Drag p, then drag b to tilt the edge. The number is positive on the right, negative on the left and 0 on the line.')}
-<p>One formula answers it for an edge in any direction:</p>
+${fig('edge', 'Drag p and b. Blue shows how far p is from the edge, measured at the height of p.')}
+<p>Look at the blue line. At p's height the edge is at x = 2, and p is at x = 5. So p is 3 to the right.</p>
+<p>This formula works that out for any edge, even a flat one:</p>
 <pre class="use">(b.y - a.y) * (p.x - a.x) - (b.x - a.x) * (p.y - a.y)</pre>
-<p>You can copy it as it is. Just remember: <strong>positive means right</strong>.</p>
-<p>If you're curious: when the edge goes straight up, the second half is 0. What's left is "how far up the edge goes" times "how far right p is", which is positive when p is on the right. When the edge leans, the second half corrects for the lean.</p>
+<p>It gives you the blue distance times the height of the edge: 3 &times; 6 = 18. We don't care about the size, only the sign. <strong>Positive means right</strong>, negative means left and 0 means on the line. You can copy it as it is.</p>
 <h2>Your turn, part 1</h2>
 <p>Return that number from <code>edge</code> and press Run. The picture won't change yet, but the checks will tell you if it's right.</p>
 <h2>Three edges make a triangle</h2>
@@ -201,8 +202,8 @@ for (each pixel p in the box around a, b, c) {
 }
 
 function insideTriangle(a, b, c, p) {
-  // TODO part 2: return true when p is not on the
-  // left of any of the three edges.
+  // TODO part 2: return true when edge gives
+  // 0 or more for all three sides.
   return false;
 }`,
     hints: [
@@ -223,67 +224,44 @@ function insideTriangle(a, b, c, p) {
   },
   {
     id: 'shading',
-    title: 'Shading with normals',
+    title: 'Shading: which way does it face?',
     step: 'Shade',
-    names: ['faceNormal', 'brightness'],
-    parts: { first: 2, done: 'Your normals stick straight out. Now use them in brightness.' },
+    names: ['brightness'],
     lesson: `
-<p>Paint every triangle the same color and you get a flat cutout. Our eyes read shape from light: surfaces that face the light are bright, and surfaces that face away are dark.</p>
-<p>So for each triangle we need to know which way it faces. That's an arrow sticking straight out of it, called the <strong>normal</strong>.</p>
-${fig('normal', 'Two edges lie flat on the triangle. The normal is at a right angle to both.')}
-<p>In code, an arrow is an <code>{ x, y, z }</code> object, just like a point. The numbers say how far it goes right, up and away from you.</p>
-<p>There's a standard recipe called the <strong>cross product</strong>: give it two arrows, and it returns a third at a right angle to both. You don't need its formula, because we give you three helpers:</p>
-<ul>
-<li><code>subtract(b, a)</code> gives the arrow <strong>from a to b</strong>: the end minus the start, like getting from 2 to 5 is 5 &minus; 2.</li>
-<li><code>cross(first, second)</code> gives the arrow at a right angle to both.</li>
-<li><code>normalize(arrow)</code> makes an arrow exactly 1 long and keeps its direction. Without it, big triangles would come out brighter than small ones.</li>
-</ul>
-<h2>Your turn, part 1: which way does it face?</h2>
-<p>Write <code>faceNormal</code>: cross the arrow from a to b with the arrow from a to c, in that order, and normalize the result. Then press Run.</p>
-<p>The viewer draws your normals as yellow pins on a crate. Right now they all point at you. When your function is right, they stick straight out of each side.</p>
-<h2>Your turn, part 2: how bright is it?</h2>
-<p>Now compare the normal with <code>toLight</code>, an arrow that is 1 long and points to the light. We want one number for how well they line up: 1 for the same direction, 0 for a right angle and &minus;1 for opposite.</p>
-${fig('light', 'Tilt the surface. Yellow points to the light and pink is the normal.')}
-<p>To get that number, compare the arrows one direction at a time. Multiply their x parts: if both go the same way, the result adds to the score, and if they go opposite ways, it takes away. Do the same for y and z, and add it all up. This is called the <strong>dot product</strong>.</p>
+<p>Paint a whole object in one color and you get a flat cutout. Our eyes read shape from light: surfaces that face the light are bright, and surfaces that face away are dark.</p>
+<p>So we need to know which way each triangle faces. That's an arrow sticking straight out of it, called the <strong>normal</strong>. Every triangle in our models comes with one, and the viewer shows them as yellow pins.</p>
+${fig('normal', 'The normal stands straight up from the triangle, like a nail in a floorboard.')}
+<p>In code, an arrow is an <code>{ x, y, z }</code> object that is 1 long. The numbers say how far it goes to the right, up and away from you. A floor's normal goes straight up, so it's (${X('0')}, ${Y('1')}, ${Z('0')}).</p>
+<h2>Do two arrows agree?</h2>
+<p>There's a second arrow, <code>toLight</code>, which points to the light. The more the two arrows agree, the brighter the triangle. To measure that, multiply their matching parts and add up the results:</p>
 <pre class="use">facing = normal.x * toLight.x +
          normal.y * toLight.y +
          normal.z * toLight.z</pre>
-<p>Try it with a light straight above, so <code>toLight</code> is (0, 1, 0):</p>
+<p>This is called the <strong>dot product</strong>. Think of it as a score. Parts that go the same way add to the score, and parts that go opposite ways take away from it.</p>
+${fig('light', 'Move the light and tilt the surface. This drawing is flat, so there is no z.')}
+<p><code>facing</code> is 1 when the arrows point the same way, 0 at a right angle and &minus;1 when they're opposite.</p>
+<h2>From score to brightness</h2>
 <ul>
-<li>A floor's normal is (0, 1, 0). You get 0 + 1 + 0 = 1, fully lit.</li>
-<li>The slope in the drawing has (0.6, 0.8, 0). You get 0 + 0.8 + 0 = 0.8, mostly lit.</li>
-<li>A wall's normal is (1, 0, 0). You get 0 + 0 + 0 = 0, no light.</li>
+<li>A surface that faces away gets no light, so a <code>facing</code> below 0 becomes 0.</li>
+<li>Dark sides are rarely fully black, so everything starts at 0.2. The light adds up to 0.8 more.</li>
 </ul>
-<p>A surface that faces away gets no light at all, so anything below 0 becomes 0. And because dark sides are rarely fully black, everything starts with 0.2 and gets up to 0.8 more from the light.</p>
-<p>Write that in <code>brightness</code>. The light in the viewer comes from the upper right. Here's how both functions are used:</p>
-<pre class="use">// a, b and c are 3D corners again, from localToWorld
-const normal = faceNormal(a, b, c);
-const light  = brightness(normal, toLight);  // 0.2 to 1
+<pre class="use">brightness = 0.2 + 0.8 * facing</pre>
+<h2>Your turn</h2>
+<p>Finish <code>brightness</code>. Work out <code>facing</code>, keep it from going below 0, and return the brightness. The light in the viewer comes from the upper right.</p>
+<pre class="use">const light = brightness(normal, toLight);
 // every pixel in this triangle: color * light</pre>
-<p class="aside">One normal per triangle is called flat shading. That's why you can see the monkey's facets.</p>`,
-    starter: `function faceNormal(a, b, c) {
-  // TODO part 1: cross the arrow from a to b
-  // with the arrow from a to c, then normalize.
-  return { x: 0, y: 0, z: -1 };
-}
-
-function brightness(normal, toLight) {
-  // TODO part 2: work out facing and don't let it go below 0.
+<p class="aside">One normal per triangle is called flat shading. That's why you'll see facets on the monkey.</p>`,
+    starter: `function brightness(normal, toLight) {
+  // TODO: work out facing with the dot product.
+  // If it's below 0, use 0.
   // Then return 0.2 + 0.8 * facing.
   return 1;
 }`,
     hints: [
-      'The arrow from a to b is subtract(b, a). The arrow from a to c is subtract(c, a).',
-      'Give those two arrows to cross, and give the result of that to normalize.',
+      'const facing = the three multiplications from the lesson, added up.',
       'Math.max(0, facing) gives facing, or 0 if facing is negative.',
     ],
-    solution: `function faceNormal(a, b, c) {
-  const ab = subtract(b, a);
-  const ac = subtract(c, a);
-  return normalize(cross(ab, ac));
-}
-
-function brightness(normal, toLight) {
+    solution: `function brightness(normal, toLight) {
   const facing = normal.x * toLight.x +
                  normal.y * toLight.y +
                  normal.z * toLight.z;
@@ -329,34 +307,34 @@ const index = y * WIDTH + x;</pre>
   }
   return false;
 }`,
-    done: 'Near things now cover far things. The monkey has its face back. You have a complete 3D renderer. The last chapter is a bonus.',
+    done: 'Near things now cover far things. Click Monkey above the viewer to see its face fixed too. You have a complete 3D renderer. The last chapter is a bonus.',
   },
   {
     id: 'texture',
     title: 'Bonus: textures',
     step: 'Texture',
     names: ['pixelUV'],
-    parts: { first: 2, done: 'The blend works. Now fix the bend.' },
+    parts: { first: 2, done: 'The blend works. Now straighten the floor.' },
     lesson: `
 <p>So far each triangle has one color. A <strong>texture</strong> is an image we wrap around the model, like a sticker. For every pixel we need to know which spot of the image to copy.</p>
 <p>Spots in the image are called ${X('u')} (across) and ${Y('v')} (up). Both go from 0 to 1. Every corner of a triangle comes with its own u and v, chosen by the artist. For a pixel in between, we blend the three corners.</p>
-${fig('uv', 'Drag the point. The nearer it is to a corner, the thicker the line and the more that corner counts.')}
+${fig('uv', 'Drag the point toward a corner, and that corner counts for more.')}
 <p>How much each corner counts is its <strong>weight</strong>. The three weights always add up to 1. The viewer works them out for you.</p>
 <h2>Your turn, part 1: blend</h2>
 <p>Multiply each corner's u by its weight and add them up. Do the same for v:</p>
 <pre class="use">u = weights.a * a.u + weights.b * b.u + weights.c * c.u</pre>
-<p>Write that in <code>pixelUV</code> and press Run. The corners <code>a</code>, <code>b</code> and <code>c</code> each have a <code>u</code>, <code>v</code> and <code>z</code>. The floor comes out as crooked stripes. That's not your mistake: part 2 fixes it.</p>
+<p>Write that in <code>pixelUV</code> and press Run. The corners <code>a</code>, <code>b</code> and <code>c</code> each have a <code>u</code>, a <code>v</code> and a <code>z</code>, which is how far away the corner is. The floor comes out as crooked stripes. That's not your mistake: part 2 fixes it.</p>
 <pre class="use">const { u, v } = pixelUV(weights, a, b, c);
 setPixel(p, imageColor(u, v) * light);</pre>
-<h2>Your turn, part 2: fix the bend</h2>
+<h2>Your turn, part 2: straighten the floor</h2>
 <p>The blend is even across the <em>screen</em>. But halfway across the screen isn't halfway along the floor:</p>
 ${fig('halfway', 'Seen from the side. Follow the pink line from the middle of the window down to the floor.')}
 <p>For the pixel in the middle, our blend takes half from the near edge and half from the far edge. But the pixel really shows a spot close to the near edge. So <strong>near corners should count for more, and far corners for less</strong>.</p>
-<p>Dividing each weight by z turns out to be exactly the right amount, because dividing by z is what shrank the far part of the floor in the first place. With the same weight of 0.5, a corner at z = 2 gets 0.25 and one at z = 10 gets only 0.05.</p>
+<p>How much less? Divide each weight by z, the same division that made far things small in chapter 2:</p>
 <ol>
-<li>Divide each corner's weight by that corner's z.</li>
-<li>The new weights don't add up to 1 anymore. Add them up and call the result <code>total</code>.</li>
-<li>Blend u and v with the new weights, then divide both by <code>total</code>. That makes the weights add up to 1 again.</li>
+<li>Divide each corner's weight by its z. In the drawing, near gets 0.5 / 2 = 0.25 and far gets 0.5 / 10 = 0.05.</li>
+<li>Add up the new weights and call that <code>total</code>. Here it's 0.3.</li>
+<li>Blend u and v with the new weights, then divide both by <code>total</code>. Now near counts for 0.25 / 0.3 = 83% and far for 17%. That's exactly where the pink dot lands.</li>
 </ol>
 <p>This is called <strong>perspective correct</strong> texturing. The first PlayStation skipped it, which is why floors and walls bend in its games.</p>`,
     starter: `function pixelUV(weights, a, b, c) {
@@ -392,7 +370,7 @@ const VIEWS = {
   3: { scenes: [['crates', 'Crates']] },
   4: { scenes: [['crates', 'Crates']], camera: true, drift: true },
   5: { scenes: [['crates', 'Crates'], ['crate', 'One crate']], camera: true },
-  6: { scenes: [['normals', 'Normals'], ['monkey', 'Monkey'], ['crates', 'Crates']], camera: true, passScene: 'monkey' },
-  7: { scenes: [['overlap', 'Two crates'], ['monkey', 'Monkey']], camera: true, passScene: 'monkey' },
+  6: { scenes: [['normals', 'Crate'], ['monkey', 'Monkey']], camera: true, passScene: 'monkey' },
+  7: { scenes: [['overlap', 'Two crates'], ['monkey', 'Monkey']], camera: true },
   8: { scenes: [['floor', 'Floor'], ['crate', 'Crate'], ['everything', 'Everything']], camera: true },
 };

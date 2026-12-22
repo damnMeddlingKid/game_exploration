@@ -145,7 +145,8 @@ FIGURES.spin = (el) => {
     const a = t * Math.PI * 2;
     const base = (body) => svg(240, 240, 'Seen from above', body + topCamera(...eye) + text([eye[0], eye[1] + 30], 'you', '', 'middle'));
     wrong.innerHTML = base(`<circle cx="${eye[0]}" cy="${eye[1]}" r="${far}" class="orbit"/>` + topCrate(eye[0] + far * Math.sin(a), eye[1] - far * Math.cos(a), 19, a, 'f-pink'));
-    right.innerHTML = base(topCrate(eye[0], eye[1] - far, 19, a, 'f-wood'));
+    right.innerHTML = base(`<g opacity=".4">${topCrate(...eye, 19, a, 'f-wood')}</g>` + line([eye[0], eye[1] - 24], [eye[0], eye[1] - far + 28], 's-ink dash') + topCrate(eye[0], eye[1] - far, 19, a, 'f-wood') +
+      text([eye[0] + 34, eye[1] + 5], '1. spin here') + text([eye[0] + 34, eye[1] - far + 5], '2. move there'));
   }, 0.12);
 };
 
@@ -206,15 +207,17 @@ FIGURES.cameraLie = (el) => {
 const side = (a, b, p) => (b[1] - a[1]) * (p[0] - a[0]) - (b[0] - a[0]) * (p[1] - a[1]);
 
 FIGURES.edge = (el) => {
-  // One square is one unit and a sits at (0, 0), so the sum is easy to follow.
+  // One square is one unit and a sits at (0, 0), so the sum is easy to follow. The blue line is
+  // the distance from the edge to p at p's height, which is what the formula measures.
   const U = 28, O = [240, 230];
   const M = (x, y) => [O[0] + x * U, O[1] - y * U];
-  const at = { p: [4, 3], b: [0, 7] };
+  const at = { p: [5, 4], b: [3, 6] };
   el.innerHTML = '<div class="canvas clip"></div><p class="readout"></p>';
   const holder = el.firstChild;
   const draw = () => {
     const { p, b } = at;
     const v = side([0, 0], b, p);
+    const gap = b[1] ? v / b[1] : null; // a flat edge has no "at p's height"
     const tone = v > 0 ? 'y' : v < 0 ? 'x' : 'ink';
     const far = (k, m) => M(b[0] * k + b[1] * m, b[1] * k - b[0] * m); // k along the edge, m to its right
     const label = (q, s) => text([q[0], q[1]], s, 'bold', 'middle');
@@ -223,9 +226,10 @@ FIGURES.edge = (el) => {
       Array.from({ length: 17 }, (_, i) => line([M(i - 8, 0)[0], 0], [M(i - 8, 0)[0], 260], 's-faint')).join('') +
       Array.from({ length: 10 }, (_, i) => line([0, M(0, i - 1)[1]], [480, M(0, i - 1)[1]], 's-faint')).join('') +
       arrow(M(0, 0), M(...b), 's-ink') + dot(M(...b), 9, 'f-ink') + label([M(0, 0)[0], M(0, 0)[1] + 20], 'a') + label([M(...b)[0] - 18, M(...b)[1] + 5], 'b') +
-      line(M(0, 0), M(...p), 's-pink dash') + dot(M(...p), 9, 'f-pink') + label([M(...p)[0] + 18, M(...p)[1] + 5], 'p') +
+      line(far(-20, 0), far(20, 0), 's-soft') + (gap === null ? '' : line(M(p[0] - gap, p[1]), M(...p), 's-z fat') + label([M(p[0] - gap / 2, p[1])[0], M(0, p[1])[1] - 10], gap ? `<tspan class="z">${$n(Math.abs(gap), 1)} ${gap > 0 ? 'right' : 'left'}</tspan>` : '')) + dot(M(...p), 9, 'f-pink') + label([M(...p)[0] + 18, M(...p)[1] + 5], 'p') +
       text([466, 248], 'green: right of the edge', 'y bold', 'end'));
-    el.children[1].innerHTML = `a = (0, 0), b = (${$n(b[0])}, ${$n(b[1])}), p = (${$n(p[0])}, ${$n(p[1])})<br>${$n(b[1])} \u00d7 ${$n(p[0])} \u2212 ${$n(b[0])} \u00d7 ${$n(p[1])} = <b class="${tone}">${$n(v)}</b>`;
+    el.children[1].innerHTML = `a = (0, 0), b = (${$n(b[0])}, ${$n(b[1])}), p = (${$n(p[0])}, ${$n(p[1])})<br>${$n(b[1])} \u00d7 ${$n(p[0])} \u2212 ${$n(b[0])} \u00d7 ${$n(p[1])} = <b class="${tone}">${$n(v)}</b>` +
+      (gap === null ? '' : ` &nbsp; (blue <b class="z">${$n(gap, 1)}</b> \u00d7 height ${b[1]})`);
   };
   draw();
   let grabbed = 'p';
@@ -291,36 +295,36 @@ FIGURES.fill = (el) => {
 FIGURES.normal = (el) => {
   // A tile lying on a floor grid, seen from slightly above, with the arrow standing on it.
   const P = (x, z, y = 0) => [240 + x * 44 + z * 24, 178 - z * 26 - y * 44];
-  const a = [-2, -1], b = [-1.7, 1.7], c = [2.4, -0.6], m = a;
+  const tile = [[-2, -1.2], [-1.4, 1.7], [2.4, -0.4]], m = [-0.3, 0];
   const grid = Array.from({ length: 9 }, (_, i) => line(P(i - 4, -2), P(i - 4, 2.4), 's-faint')).join('') + Array.from({ length: 5 }, (_, i) => line(P(-4, i - 2), P(4, i - 2), 's-faint')).join('');
-  const mark = (dx, dz) => `<polyline points="${[P(m[0] + dx, m[1] + dz), P(m[0] + dx, m[1] + dz, 0.4), P(m[0], m[1], 0.4)].map((p) => p.join()).join(' ')}" class="corner"/>`;
-  const step = (q) => { const d = [q[0] - a[0], q[1] - a[1]], n = Math.hypot(...d) / 0.5; return [d[0] / n, d[1] / n]; };
-  const put = (p, dx, dy, s, cls = '', anchor = 'start') => text([p[0] + dx, p[1] + dy], s, cls, anchor);
+  const mark = [P(m[0] + 0.45, 0), P(m[0] + 0.45, 0, 0.45), P(m[0], 0, 0.45)];
   el.innerHTML = '<div class="canvas">' + svg(480, 240, 'A triangle lying flat like a floor tile, with the normal standing straight up on it',
-    grid + poly([P(...a), P(...b), P(...c)], 'f-wood') + arrow(P(...a), P(...b), 's-ink') + arrow(P(...a), P(...c), 's-ink') +
-    mark(...step(c)) + arrow(P(...m), P(...m, 3.3), 's-pink') +
-    put(P(...a), -10, 10, 'a', 'bold', 'end') + put(P(...b), 4, -10, 'b', 'bold') + put(P(...c), 10, 6, 'c', 'bold') +
-    put(P(...m, 3.3), 14, 10, 'normal', 'pink bold')) + '</div>';
+    grid + poly(tile.map((q) => P(...q)), 'f-wood') + arrow(P(...m), P(...m, 3.2), 's-sun') +
+    `<polyline points="${mark.map((q) => q.join()).join(' ')}" class="corner"/>` + text([P(...m, 3.2)[0] + 14, P(...m, 3.2)[1] + 12], 'normal', 'bold')) + '</div>';
 };
 
 FIGURES.light = (el) => {
-  el.innerHTML = '<div class="canvas"></div><p class="readout"></p><div class="controls">' + slider('fig-light', 'Tilt the surface', -180, 180, 1, 37) + '</div>';
-  const draw = (deg) => {
-    const a = (deg * Math.PI) / 180;
-    const o = [170, 140], sun = [170, 34];
-    const facing = Math.cos(a);
-    const light = 0.2 + 0.8 * Math.max(0, facing);
-    const along = [Math.cos(a), Math.sin(a)], out = [Math.sin(a), -Math.cos(a)];
-    const at = (k, m) => [o[0] + along[0] * k + out[0] * m, o[1] + along[1] * k + out[1] * m];
-    const rgb = [236, 170, 120].map((v) => Math.round(v * light)).join(',');
-    el.firstChild.innerHTML = svg(480, 250, 'A light above a tilted surface, and how bright the surface is',
-      dot(sun, 15, 'f-sun') + arrow(o, [sun[0], sun[1] + 22], 's-sun') +
-      poly([at(-78, 0), at(78, 0), at(78, -14), at(-78, -14)], 'f-wood') + arrow(o, at(0, 84), 's-pink') +
-      text([196, 32], 'light') + `<rect x="330" y="65" width="110" height="110" rx="4" fill="rgb(${rgb})"/>` + text([385, 198], 'how it looks', '', 'middle'));
-    el.children[1].innerHTML = `Angle <b>${$n(Math.abs(deg))}\u00b0</b>, facing = <b>${$n(facing)}</b>, brightness = <b class="pink">${$n(light)}</b>`;
+  el.innerHTML = '<div class="canvas"></div><p class="readout"></p><div class="controls">' + slider('fig-sun', 'Light', -180, 180, 1, 0) + slider('fig-light', 'Surface', -180, 180, 1, 37) + '</div>';
+  const [sunInput, tiltInput] = el.querySelectorAll('input');
+  const draw = () => {
+    const rad = (input) => (Number(input.value) * Math.PI) / 180;
+    // Both arrows as [right, up], each 1 long.
+    const [s, n] = [sunInput, tiltInput].map((i) => [Math.sin(rad(i)), Math.cos(rad(i))]);
+    const o = [170, 135];
+    const at = (v, k) => [o[0] + v[0] * k, o[1] - v[1] * k];
+    const along = [n[1], -n[0]];
+    const corner = (k, m) => [o[0] + along[0] * k + n[0] * m, o[1] - along[1] * k - n[1] * m];
+    const score = n[0] * s[0] + n[1] * s[1];
+    const rgb = [236, 170, 120].map((v) => Math.round(v * (0.2 + 0.8 * Math.max(0, score)))).join(',');
+    el.firstChild.innerHTML = svg(480, 270, 'A light and a tilted surface with its normal, and how bright the surface is',
+      dot(at(s, 112), 14, 'f-sun') + arrow(o, at(s, 90), 's-pink') + poly([corner(-70, 0), corner(70, 0), corner(70, -13), corner(-70, -13)], 'f-wood') + arrow(o, at(n, 72), 's-sun') +
+      `<rect x="340" y="70" width="110" height="110" rx="4" fill="rgb(${rgb})"/>` + text([395, 203], 'how it looks', '', 'middle') +
+      text([12, 24], 'pink: toLight', 'pink bold') + text([12, 44], 'yellow: normal', 'bold'));
+    const f = (v) => $n(v, 1);
+    el.children[1].innerHTML = `normal (<b class="x">${f(n[0])}</b>, <b class="y">${f(n[1])}</b>), toLight (<b class="x">${f(s[0])}</b>, <b class="y">${f(s[1])}</b>)<br><b class="x">${f(n[0])} \u00d7 ${f(s[0])}</b> + <b class="y">${f(n[1])} \u00d7 ${f(s[1])}</b> = facing <b>${f(score)}</b>`;
   };
-  draw(37);
-  el.querySelector('input').oninput = (e) => draw(Number(e.target.value));
+  sunInput.oninput = tiltInput.oninput = draw;
+  draw();
 };
 
 // ---------- 7. depth ----------
@@ -371,7 +375,7 @@ FIGURES.depth = (el) => {
 FIGURES.uv = (el) => {
   const T = [[0.08, 0.1], [0.3, 0.92], [0.92, 0.35]]; // u, v of a, b, c
   const S = [[45, 190], [70, 30], [215, 130]]; // the same corners on screen
-  let w = [0.12, 0.68, 0.2];
+  let w = [0.12, 0.76, 0.12];
   el.innerHTML = '<div class="pair"><div><h4>Triangle on screen (drag)</h4><div class="canvas"></div></div><div><h4>Texture image</h4><div class="canvas"></div></div></div><p class="readout"></p>';
   const [left, right] = el.querySelectorAll('.canvas');
   const mix = (pts) => [0, 1].map((i) => w[0] * pts[0][i] + w[1] * pts[1][i] + w[2] * pts[2][i]);
@@ -396,22 +400,23 @@ FIGURES.uv = (el) => {
 };
 
 FIGURES.halfway = (el) => {
-  const eye = [150, 60], unit = 38, floor = 190;
+  const eye = [130, 60], unit = 33, floor = 190;
   const X = (z) => eye[0] + z * unit;
-  // Floor from z = 1.5 to 8, eye 2.7 units up. Halfway between the two rays on the window:
+  // Floor from z = 2 to 10, eye 2.7 units up. Halfway between the two rays on the window:
   const drop = (floor - eye[1]) / unit;
   const win = 1;
   const y = (z) => eye[1] + (drop / z) * win * unit;
-  const midY = (y(1.5) + y(8)) / 2;
+  const midY = (y(2) + y(10)) / 2;
   const z = drop / ((midY - eye[1]) / unit);
-  el.innerHTML = '<div class="canvas">' + svg(480, 235, 'Halfway between two points on the window is not halfway along the floor',
-    line([X(1.5), floor], [X(8), floor], 's-ink fat') +
-    line(eye, [X(1.5), floor], 's-soft') + line(eye, [X(8), floor], 's-soft') + line(eye, [X(z), floor], 's-pink dash') +
+  el.innerHTML = '<div class="canvas">' + svg(480, 245, 'Halfway between two points on the window is not halfway along the floor',
+    line([X(2), floor], [X(10), floor], 's-ink fat') +
+    line(eye, [X(2), floor], 's-soft') + line(eye, [X(10), floor], 's-soft') + line(eye, [X(z), floor], 's-pink dash') +
     line([X(win), 30], [X(win), 205], 's-ink thick') + text([X(win), 22], 'window', '', 'middle') +
-    dot([X(win), y(1.5)], 5) + dot([X(win), y(8)], 5) + dot([X(win), midY], 6, 'f-pink') +
+    dot([X(win), y(2)], 5) + dot([X(win), y(10)], 5) + dot([X(win), midY], 6, 'f-pink') +
     dot(eye, 8) + text([eye[0] - 8, eye[1] - 14], 'eye', '', 'middle') +
-    text([X(1.5), floor + 24], 'near edge', '', 'middle') + text([X(8), floor + 24], 'far edge', '', 'middle') +
+    text([X(2), floor + 24], 'near edge', '', 'middle') + text([X(10) - 8, floor + 24], 'far edge', '', 'middle') +
+    text([X(2), floor + 42], 'z = 2', 'z bold', 'middle') + text([X(10) - 8, floor + 42], 'z = 10', 'z bold', 'middle') +
     dot([X(z), floor], 7, 'f-pink') + text([X(z) + 12, floor - 14], 'where it lands', 'pink bold') +
-    line([128, midY], [X(win) - 8, midY], 's-pink') + text([122, midY - 3], 'halfway on', 'pink bold', 'end') + text([122, midY + 14], 'the window', 'pink bold', 'end') +
-    dot([X(4.75), floor], 6, 'f-ink') + text([X(4.75) + 8, floor + 24], 'halfway on the floor', '', 'middle')) + '</div>';
+    line([108, midY], [X(win) - 8, midY], 's-pink') + text([102, midY - 3], 'halfway on', 'pink bold', 'end') + text([102, midY + 14], 'the window', 'pink bold', 'end') +
+    dot([X(6), floor], 6, 'f-ink') + text([X(6), floor + 24], 'halfway on the floor', '', 'middle')) + '</div>';
 };

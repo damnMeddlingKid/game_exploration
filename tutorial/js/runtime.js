@@ -16,7 +16,9 @@ function runtimeHead() {
     const s = Math.sin(angle);
     return { x: point.x * c + point.z * s, y: point.y, z: point.z * c - point.x * s };
   }
+}
 
+function runtimeTail() {
   // The arrow that goes from q to p.
   function subtract(p, q) {
     return { x: p.x - q.x, y: p.y - q.y, z: p.z - q.z };
@@ -36,9 +38,7 @@ function runtimeHead() {
     const length = Math.hypot(p.x, p.y, p.z) || 1;
     return { x: p.x / length, y: p.y / length, z: p.z / length };
   }
-}
 
-function runtimeTail() {
   const TO_LIGHT = normalize({ x: 1, y: 1.4, z: -1 });
   const NEAR = 0.1; // anything closer than this is behind or touching the camera
   const pixels = new Uint8ClampedArray(WIDTH * HEIGHT * 4);
@@ -46,6 +46,11 @@ function runtimeTail() {
   const models = {};
   let crateTexture = null;
   let painted = 0; // pixels filled so far
+
+  // The direction a triangle faces. Readers get this ready-made.
+  function faceNormal(a, b, c) {
+    return normalize(cross(subtract(b, a), subtract(c, a)));
+  }
 
   // ---------- models ----------
 
@@ -175,7 +180,7 @@ function runtimeTail() {
     }
   }
 
-  // One arrow per triangle, from its middle, along the reader's normal.
+  // One arrow per triangle, from its middle, along its normal.
   function drawNormals(model, world, camera) {
     for (const [i, j, k] of model.triangles) {
       const [a, b, c] = [world[i], world[j], world[k]];
@@ -213,7 +218,7 @@ function runtimeTail() {
       if (object.arrows) color = [WOOD, PINK, BLUE][(n >> 1) % 3];
       if (chapter === 5) color = TRI_COLORS[n % TRI_COLORS.length];
       if (chapter >= 6) {
-        const normal = ask('faceNormal', faceNormal, ['x', 'y', 'z'], world[i], world[j], world[k]);
+        const normal = faceNormal(world[i], world[j], world[k]);
         light = brightness(normal, TO_LIGHT);
       }
       const texture = chapter >= 8 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
@@ -308,7 +313,8 @@ function runtimeTail() {
     1: () => [
       expect('The center point (0, 0) lands on pixel (240, 180)', 'toScreen', toScreen, [{ x: 0, y: 0 }], { x: 240, y: 180 },
         [[{ x: 480, y: 360 }, 'That is the full size. Use half of it.'], [{ x: 180, y: 240 }, 'WIDTH goes with x and HEIGHT goes with y.']]),
-      expect('A point left of center and above it, (-100, 50), lands on (140, 230)', 'toScreen', toScreen, [{ x: -100, y: 50 }], { x: 140, y: 230 }),
+      expect('A point left of center and above it, (-100, 50), lands on (140, 230)', 'toScreen', toScreen, [{ x: -100, y: 50 }], { x: 140, y: 230 },
+        [[{ x: 140, y: 130 }, 'Here y goes up, so add it.']]),
     ],
     2: () => [
       expect('A point straight ahead lands in the center', 'project', project, [{ x: 0, y: 0, z: 5 }], { x: 0, y: 0 }),
@@ -351,25 +357,22 @@ function runtimeTail() {
       return [
         ...first,
         value('insideTriangle: a point in the middle is inside', 'insideTriangle', insideTriangle, [a, b, c, { x: 3, y: 3 }], (g) => g === true, 'true', yesNo || 'Go around in order: a to b, b to c, c to a.'),
+        value('insideTriangle: a point exactly on an edge is inside', 'insideTriangle', insideTriangle, [a, b, c, { x: 0, y: 5 }], (g) => g === true, 'true', 'On the line edge gives 0, and that counts as inside. Use >= instead of >.'),
         value('insideTriangle: a point past the slanted edge is outside', 'insideTriangle', insideTriangle, [a, b, c, { x: 8, y: 8 }], (g) => g === false, 'false', agree),
         value('insideTriangle: a point left of the triangle is outside', 'insideTriangle', insideTriangle, [a, b, c, { x: -2, y: 3 }], (g) => g === false, 'false', agree),
       ];
     },
     6: () => {
-      const front = [{ x: 0, y: 0, z: 5 }, { x: 0, y: 2, z: 5 }, { x: 2, y: 0, z: 5 }];
+      const up = { x: 0, y: 1, z: 0 };
       const s = Math.SQRT1_2;
-      const points = 'b and c are points, not arrows. Make the arrows first with subtract.';
-      const list = [
-        expect('faceNormal: a wall facing you points straight at you', 'faceNormal', faceNormal, front, { x: 0, y: 0, z: -1 },
-          [[{ x: 0, y: 0, z: 1 }, 'It points into the wall. Check that you wrote subtract(b, a) and subtract(c, a), and that the arrow to b comes first in cross.'], [{ x: 0, y: 0, z: -4 }, 'Right direction, but 4 long. Pass it through normalize.'],
-            [cross(front[1], front[2]), points], [normalize(cross(front[1], front[2])), points]]),
-        expect('faceNormal: a floor points straight up', 'faceNormal', faceNormal, [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 2 }, { x: 2, y: 0, z: 0 }], { x: 0, y: 1, z: 0 }),
-        value('brightness: facing the light gives 1', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], (g) => close(g, 1), '1', 'The formula is 0.2 + 0.8 * facing.'),
-        value('brightness: tilted so that facing is 0.5 gives 0.6', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }], (g) => close(g, 0.6), '0.6'),
-        value('brightness: facing away gives 0.2, never less', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 }], (g) => close(g, 0.2), '0.2', 'Use Math.max(0, ...) so facing never goes below 0.'),
-        value('brightness: x, y and z all count', 'brightness', brightness, [{ x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }], (g) => close(g, 0.2 + 0.8 * s), num(0.2 + 0.8 * s)),
+      const formula = 'Return 0.2 + 0.8 * facing.';
+      const test = (label, normal, toLight, want, advice) => value(label, 'brightness', brightness, [normal, toLight], (g) => close(g, want), num(want), advice);
+      return [
+        test('Facing the light gives 1', up, up, 1, formula),
+        test('A slope that scores 0.5 gives 0.6', up, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }, 0.6, 'Work out facing with the three multiplications. ' + formula),
+        test('Facing away gives 0.2, never less', up, { x: 0, y: -1, z: 0 }, 0.2, 'Use Math.max(0, facing) so the score never goes below 0.'),
+        test('x, y and z all count', { x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }, 0.2 + 0.8 * s, 'Check that x, y and z are each multiplied and added.'),
       ];
-      return list;
     },
     7: () => {
       const buffer = new Float64Array(WIDTH * HEIGHT).fill(Infinity);

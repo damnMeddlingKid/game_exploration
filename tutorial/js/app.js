@@ -118,7 +118,7 @@ const flat  = project(view);                 // far things get small
 const pixel = toScreen(flat);                // measure from the corner
 
 // then, for every pixel p in every triangle a, b, c
-if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
+if (insideTriangle(a, b, c, p) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
   const { u, v } = pixelUV(weights, a, b, c);
   setPixel(p, textureColor(u, v) * brightness(normal, toLight));
 }</pre>
@@ -200,7 +200,7 @@ if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
       <div class="stage"><canvas width="480" height="360" ${view.camera ? 'tabindex="0" aria-label="Viewer. Arrow keys move the camera."' : 'role="img" aria-label="Viewer showing what your code draws"'}></canvas><p class="flag" hidden>This is the goal, drawn with our code</p></div>
       ${view.distance ? `<div class="controls">${slider('distance', 'Distance', 2.5, 14, 0.1, 4)}</div>` : ''}
       ${view.camera ? '<div class="pad"><span>Move the camera</span><button type="button" data-move="ArrowLeft">Left</button><button type="button" data-move="ArrowRight">Right</button><button type="button" data-move="ArrowUp">Forward</button><button type="button" data-move="ArrowDown">Back</button></div>' : ''}
-      ${skipped.length ? `<p class="skipped">You haven't finished ${skipped.map((k) => `<a href="#${k.id}">${k.step}</a>`).join(', ')} yet, so the viewer uses our version there.</p>` : ''}
+      ${skipped.length ? `<p class="skipped">Not finished yet, so using our version: ${skipped.map((k) => `<a href="#${k.id}">${k.step}</a>`).join(', ')}</p>` : ''}
     </div>
     <div class="editor"></div>
     <div id="help"></div>
@@ -247,9 +247,15 @@ if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
           if (!checking) return;
           const ok = checks.every((k) => k.ok);
           const first = checks.find((k) => !k.ok); // one problem at a time
-          if (ok) { mine.passed = code; save(); drawNav(c.id); }
+          const half = c.parts && !ok && checks.indexOf(first) >= c.parts.first;
+          if (ok) {
+            mine.passed = code;
+            save();
+            drawNav(c.id);
+            if (view.passScene) showScene(view.passScene);
+          }
           result.innerHTML = `
-<ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : `<li class="no"><b>Not yet</b><span>${escapeHtml(first.label)}<em>${escapeHtml(first.detail)}</em><small>${checks.filter((k) => k.ok).length} of ${checks.length} checks pass</small></span></li>`}</ul>
+<ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : `${half ? `<li class="ok"><b>Part 1</b><span>Done! ${c.parts.done}</span></li>` : ''}<li class="no"><b>${half ? 'Part 2' : 'Not yet'}</b><span>${escapeHtml(first.label)}<em>${escapeHtml(first.detail)}</em><small>${checks.filter((k) => k.ok).length} of ${checks.length} checks pass</small></span></li>`}</ul>
 ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.id : 'finish'}">${next ? `Next: ${next.title}` : 'See what you built'}</a></div>` : ''}${printLogs()}`;
           showResult();
         },
@@ -282,10 +288,11 @@ ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.
       viewer.load(solutions(), false);
     };
     get('pause').onclick = (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Play' : 'Pause'; };
-    for (const b of main.querySelectorAll('[data-scene]')) b.onclick = () => {
-      state.scene = b.dataset.scene;
-      for (const o of main.querySelectorAll('[data-scene]')) o.setAttribute('aria-pressed', o === b);
-    };
+    for (const b of main.querySelectorAll('[data-scene]')) b.onclick = () => showScene(b.dataset.scene);
+    function showScene(id) {
+      state.scene = id;
+      for (const o of main.querySelectorAll('[data-scene]')) o.setAttribute('aria-pressed', o.dataset.scene === id);
+    }
     if (view.distance) get('distance').oninput = (e) => { state.distance = Number(e.target.value); };
     get('run').onclick = () => run(true);
 

@@ -75,12 +75,12 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .work { background: var(--deep); color: var(--paper); position: sticky; top: 56px; height: calc(100vh - 56px); display: flex; flex-direction: column }
 .scroller { flex: 1 1 auto; overflow-y: auto; padding: 10px 20px 12px }
 .dock { flex: 0 0 auto; padding: 0 20px; border-top: 1px solid #51437a }
-#result { max-height: 34vh; overflow-y: auto } #result:not(:empty) { padding-top: 10px }
-.viewer { max-width: calc(42vh * 4 / 3); min-width: min(100%, 320px); margin-inline: auto }
+#result { max-height: 32vh; overflow-y: auto } #result:not(:empty) { padding-top: 10px }
+.viewer { max-width: calc(37vh * 4 / 3); min-width: min(100%, 320px); margin-inline: auto }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px }
 .bar > :first-child { margin-right: auto }
 .tabs { display: flex; gap: 2px }
-.bar button, .pad button { min-height: 40px; padding: 4px 12px; background: none; color: #d8cfea; font-size: 15px }
+.bar button, .pad button { min-height: 40px; padding: 4px 10px; white-space: nowrap; background: none; color: #d8cfea; font-size: 14px }
 .bar button:hover, .pad button:hover { background: #40345e }
 .bar button[aria-pressed=true] { background: #51437a; color: #fff }
 .stage { position: relative }
@@ -92,7 +92,7 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .skipped { font-size: 15px; margin: 6px 0 0; color: #cfc6e2 }
 .work a:not(.button) { color: #a9c9ff }
 
-.editor { display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--deeper); border-radius: 6px; margin-top: 12px; font: 15px/1.6 var(--mono); padding: 12px 0; overflow: hidden }
+.editor { display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--deeper); border-radius: 6px; margin-top: 12px; font: 14px/1.5 var(--mono); padding: 10px 0; overflow: hidden }
 .gutter { padding: 0 10px 0 12px; color: #7f7399; text-align: right; user-select: none }
 .gutter span { display: block } .gutter .bad { background: #c8371f; color: #fff; margin: 0 -6px; padding: 0 6px; border-radius: 3px }
 .code { display: grid; overflow-x: auto } .code > * { grid-area: 1 / 1; font: inherit; margin: 0; padding: 0 16px 0 4px; white-space: pre; tab-size: 2 }

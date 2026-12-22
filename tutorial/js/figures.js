@@ -159,7 +159,7 @@ FIGURES.spaces = (el) => {
     svg(240, 210, 'The same crate placed three times at different positions and angles',
       crate(52, 86, 16, 0.5, 'f-pink') + text([52, 128], 'at (\u22122.6, 7)', '', 'middle') + crate(120, 42, 16, 0, 'f-wood') + text([120, 84], 'at (0, 9)', '', 'middle') +
       crate(188, 86, 16, 1.1, 'f-blue') + text([188, 128], 'at (2.6, 7)', '', 'middle') + topCamera(120, 176) + text([120, 204], 'you', '', 'middle')) +
-    '</div></div></div><p class="readout">Both seen from above, so the numbers are <b class="x">x</b> and <b class="z">z</b>.</p>';
+    '</div></div></div>';
 };
 
 // ---------- 4. view ----------
@@ -298,13 +298,13 @@ FIGURES.normal = (el) => {
   const put = (p, dx, dy, s, cls = '', anchor = 'start') => text([p[0] + dx, p[1] + dy], s, cls, anchor);
   el.innerHTML = '<div class="canvas">' + svg(480, 240, 'A triangle lying flat like a floor tile, with the normal standing straight up on it',
     grid + poly([P(...a), P(...b), P(...c)], 'f-wood') + arrow(P(...a), P(...b), 's-ink') + arrow(P(...a), P(...c), 's-ink') +
-    mark(...step(b)) + mark(...step(c)) + arrow(P(...m), P(...m, 3.3), 's-pink') +
+    mark(...step(c)) + arrow(P(...m), P(...m, 3.3), 's-pink') +
     put(P(...a), -10, 10, 'a', 'bold', 'end') + put(P(...b), 4, -10, 'b', 'bold') + put(P(...c), 10, 6, 'c', 'bold') +
     put(P(...m, 3.3), 14, 10, 'normal', 'pink bold')) + '</div>';
 };
 
 FIGURES.light = (el) => {
-  el.innerHTML = '<div class="canvas"></div><p class="readout"></p><div class="controls">' + slider('fig-light', 'Tilt the surface', -180, 180, 1, 35) + '</div>';
+  el.innerHTML = '<div class="canvas"></div><p class="readout"></p><div class="controls">' + slider('fig-light', 'Tilt the surface', -180, 180, 1, 37) + '</div>';
   const draw = (deg) => {
     const a = (deg * Math.PI) / 180;
     const o = [170, 140], sun = [170, 34];
@@ -319,7 +319,7 @@ FIGURES.light = (el) => {
       text([196, 32], 'light') + `<rect x="330" y="65" width="110" height="110" rx="4" fill="rgb(${rgb})"/>` + text([385, 198], 'how it looks', '', 'middle'));
     el.children[1].innerHTML = `Angle <b>${$n(Math.abs(deg))}\u00b0</b>, facing = <b>${$n(facing)}</b>, brightness = <b class="pink">${$n(light)}</b>`;
   };
-  draw(35);
+  draw(37);
   el.querySelector('input').oninput = (e) => draw(Number(e.target.value));
 };
 

@@ -158,7 +158,7 @@ function runtimeTail() {
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const p = { x: x + 0.5, y: y + 0.5 };
-        if (!insideTriangle(p, a, b, c)) continue;
+        if (!insideTriangle(a, b, c, p)) continue;
         let [r, g, bl] = color;
         if (chapter >= 7) {
           const w = { a: edge(b, c, p) / total, b: edge(c, a, p) / total, c: edge(a, b, p) / total };
@@ -172,6 +172,24 @@ function runtimeTail() {
         setPixel(x, y, r * light, g * light, bl * light);
         painted++;
       }
+    }
+  }
+
+  // One arrow per triangle, from its middle, along the reader's normal.
+  function drawNormals(model, world, camera) {
+    for (const [i, j, k] of model.triangles) {
+      const [a, b, c] = [world[i], world[j], world[k]];
+      const mid = { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, z: (a.z + b.z + c.z) / 3 };
+      const eye = camera.position;
+      // Skip triangles that face away from the camera, as the fill does.
+      const out = cross(subtract(b, a), subtract(c, a));
+      if (out.x * (a.x - eye.x) + out.y * (a.y - eye.y) + out.z * (a.z - eye.z) >= 0) continue;
+      const n = faceNormal(a, b, c);
+      const [from, to] = [mid, { x: mid.x + n.x * 1.3, y: mid.y + n.y * 1.3, z: mid.z + n.z * 1.3 }].map((p) => toView(p, camera));
+      if (from.z < NEAR || to.z < NEAR) continue;
+      const [s, e] = [toPixel(from), toPixel(to)];
+      for (const d of [-1, 0, 1]) { drawLine({ x: s.x + d, y: s.y }, { x: e.x + d, y: e.y }, 255, 240, 120); drawLine({ x: s.x, y: s.y + d }, { x: e.x, y: e.y + d }, 255, 240, 120); }
+      drawDot(e, 255, 240, 120, 5);
     }
   }
 
@@ -192,6 +210,7 @@ function runtimeTail() {
       if (!a || !b || !c) return;
       let color = object.color;
       let light = 1;
+      if (object.arrows) color = [WOOD, PINK, BLUE][(n >> 1) % 3];
       if (chapter === 5) color = TRI_COLORS[n % TRI_COLORS.length];
       if (chapter >= 6) {
         const normal = ask('faceNormal', faceNormal, ['x', 'y', 'z'], world[i], world[j], world[k]);
@@ -200,6 +219,7 @@ function runtimeTail() {
       const texture = chapter >= 8 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
       fillTriangle(a, b, c, color, model.uvs && model.uvs[n], texture, light, chapter);
     });
+    if (object.arrows) drawNormals(model, world, camera);
     // Outlines show where a crate is until the reader's code fills it.
     if (chapter === 5 && painted === before) drawWire(view, model.edges, [140, 126, 172], false);
   }
@@ -230,6 +250,7 @@ function runtimeTail() {
   const SCENES = {
     crates: threeCrates,
     crate: (t) => [{ model: 'crate', position: at(0, -0.2, 4.4), angle: t * 0.6, color: WOOD, texture: 'crate' }],
+    normals: (t) => [{ model: 'crate', position: at(0, -1.5, 6.2), angle: 0.7 + t * 0.4, arrows: true }],
     monkey: (t) => [{ model: 'monkey', position: at(0, 0, 3.6), angle: Math.sin(t * 0.6) * 0.9, color: [226, 190, 160] }],
     // The near crate is listed first, so without a depth buffer the far one covers it.
     overlap: (t) => [
@@ -324,13 +345,14 @@ function runtimeTail() {
         value('edge: a point on the left side gives a negative number', 'edge', edge, [...up, { x: -4, y: 5 }], (g) => close(g, -40), '-40', why({ x: -4, y: 5 })),
         value('edge: it also works for a slanted edge', 'edge', edge, [{ x: 1, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 1 }], (g) => close(g, 10), '10', 'Measure both arrows from a.'),
       ];
-      const yesNo = typeof insideTriangle === 'function' && typeof insideTriangle({ x: 3, y: 3 }, a, b, c) === 'number'
+      const agree = 'All three edges have to agree. Give each one its own >= 0, and join them with &&.';
+      const yesNo = typeof insideTriangle === 'function' && typeof insideTriangle(a, b, c, { x: 3, y: 3 }) === 'number'
         ? 'edge returns a number, so check that each one is >= 0.' : '';
       return [
         ...first,
-        value('insideTriangle: a point in the middle is inside', 'insideTriangle', insideTriangle, [{ x: 3, y: 3 }, a, b, c], (g) => g === true, 'true', yesNo || 'Go around in order: a to b, b to c, c to a.'),
-        value('insideTriangle: a point past the slanted edge is outside', 'insideTriangle', insideTriangle, [{ x: 8, y: 8 }, a, b, c], (g) => g === false, 'false', 'All three edges have to agree, so join the tests with &&.'),
-        value('insideTriangle: a point left of the triangle is outside', 'insideTriangle', insideTriangle, [{ x: -2, y: 3 }, a, b, c], (g) => g === false, 'false', 'All three edges have to agree, so join the tests with &&.'),
+        value('insideTriangle: a point in the middle is inside', 'insideTriangle', insideTriangle, [a, b, c, { x: 3, y: 3 }], (g) => g === true, 'true', yesNo || 'Go around in order: a to b, b to c, c to a.'),
+        value('insideTriangle: a point past the slanted edge is outside', 'insideTriangle', insideTriangle, [a, b, c, { x: 8, y: 8 }], (g) => g === false, 'false', agree),
+        value('insideTriangle: a point left of the triangle is outside', 'insideTriangle', insideTriangle, [a, b, c, { x: -2, y: 3 }], (g) => g === false, 'false', agree),
       ];
     },
     6: () => {
@@ -372,11 +394,11 @@ function runtimeTail() {
       const flat = [{ u: 0, v: 0, z: 4 }, { u: 0, v: 1, z: 4 }, { u: 1, v: 1, z: 4 }];
       const deep = [{ u: 0, v: 0, z: 2 }, { u: 0, v: 1, z: 8 }, { u: 1, v: 1, z: 8 }];
       return [
-        expect('Part 1: on corner a, you get exactly a\'s u and v', 'pixelUV', pixelUV, [{ a: 1, b: 0, c: 0 }, { u: 0.3, v: 0.7, z: 4 }, flat[1], flat[2]], { u: 0.3, v: 0.7 },
+        expect('On corner a, you get exactly a\'s u and v', 'pixelUV', pixelUV, [{ a: 1, b: 0, c: 0 }, { u: 0.3, v: 0.7, z: 4 }, flat[1], flat[2]], { u: 0.3, v: 0.7 },
           [[{ u: 0.075, v: 0.175 }, 'Almost. Now divide u and v by total.']]),
-        expect('Part 1: the corners blend by weight', 'pixelUV', pixelUV, [w, ...flat], { u: 0.25, v: 0.5 }),
-        expect('Part 2: far corners count for less', 'pixelUV', pixelUV, [w, ...deep], { u: 0.1, v: 0.2 },
-          [[{ u: 0.25, v: 0.5 }, 'Part 1 is done! The floor bends because z is still ignored. Go on to part 2.'], [{ u: 0.03125, v: 0.0625 }, 'Almost. Now divide u and v by total.']]),
+        expect('The corners blend by weight', 'pixelUV', pixelUV, [w, ...flat], { u: 0.25, v: 0.5 }),
+        expect('Far corners count for less', 'pixelUV', pixelUV, [w, ...deep], { u: 0.1, v: 0.2 },
+          [[{ u: 0.25, v: 0.5 }, 'The floor bends because z is still ignored.'], [{ u: 0.03125, v: 0.0625 }, 'Almost. Now divide u and v by total.']]),
       ];
     },
   };

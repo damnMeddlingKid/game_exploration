@@ -1,0 +1,388 @@
+// The part of the renderer that readers do not write.
+//
+// Both functions below are never called on the page. Their source text is pasted
+// around the reader's code to make a Web Worker (see runner.js), so an endless
+// loop in an exercise can be stopped without freezing the page.
+
+// Everything here is in scope for the reader's code.
+function runtimeHead() {
+  const WIDTH = 480;
+  const HEIGHT = 360;
+  const ZOOM = 300;
+
+  // Spin a point around the vertical axis through (0, 0, 0).
+  function rotateY(point, angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return { x: point.x * c + point.z * s, y: point.y, z: point.z * c - point.x * s };
+  }
+
+  // The arrow that goes from q to p.
+  function subtract(p, q) {
+    return { x: p.x - q.x, y: p.y - q.y, z: p.z - q.z };
+  }
+
+  // An arrow at a right angle to both p and q.
+  function cross(p, q) {
+    return {
+      x: p.y * q.z - p.z * q.y,
+      y: p.z * q.x - p.x * q.z,
+      z: p.x * q.y - p.y * q.x,
+    };
+  }
+
+  // The same arrow, made exactly 1 long.
+  function normalize(p) {
+    const length = Math.hypot(p.x, p.y, p.z) || 1;
+    return { x: p.x / length, y: p.y / length, z: p.z / length };
+  }
+}
+
+function runtimeTail() {
+  const TO_LIGHT = normalize({ x: 1, y: 1.4, z: -1 });
+  const NEAR = 0.1; // anything closer than this is behind or touching the camera
+  const pixels = new Uint8ClampedArray(WIDTH * HEIGHT * 4);
+  const depthBuffer = new Float64Array(WIDTH * HEIGHT);
+  const models = {};
+  let crateTexture = null;
+
+  // ---------- models ----------
+
+  // A 2 x 2 x 2 cube around (0, 0, 0). Each face lists its corners clockwise.
+  models.crate = (() => {
+    const p = [[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1],[-1,-1,1],[-1,1,1],[1,1,1],[1,-1,1]];
+    const faces = [[0,1,2,3],[7,6,5,4],[4,5,1,0],[3,2,6,7],[1,5,6,2],[4,0,3,7]];
+    const uv = [{ u: 0, v: 0 }, { u: 0, v: 1 }, { u: 1, v: 1 }, { u: 1, v: 0 }];
+    return {
+      points: p.map(([x, y, z]) => ({ x, y, z })),
+      triangles: faces.flatMap(([a, b, c, d]) => [[a, b, c], [a, c, d]]),
+      uvs: faces.flatMap(() => [[uv[0], uv[1], uv[2]], [uv[0], uv[2], uv[3]]]),
+      edges: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]],
+    };
+  })();
+
+  models.floor = {
+    points: [{ x: -2.4, y: 0, z: -2.6 }, { x: -2.4, y: 0, z: 5 }, { x: 2.4, y: 0, z: 5 }, { x: 2.4, y: 0, z: -2.6 }],
+    triangles: [[0, 1, 2], [0, 2, 3]],
+    uvs: [[{ u: 0, v: 0 }, { u: 0, v: 1 }, { u: 1, v: 1 }], [{ u: 0, v: 0 }, { u: 1, v: 1 }, { u: 1, v: 0 }]],
+    edges: [],
+  };
+
+  // ---------- pixels ----------
+
+  // Row 0 is the bottom row. The canvas counts from the top, so turn it over here, once.
+  function setPixel(x, y, r, g, b) {
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (!(x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT)) return;
+    const i = ((HEIGHT - 1 - y) * WIDTH + x) * 4;
+    pixels[i] = r;
+    pixels[i + 1] = g;
+    pixels[i + 2] = b;
+    pixels[i + 3] = 255;
+  }
+
+  function clear() {
+    for (let i = 0; i < pixels.length; i += 4) {
+      pixels[i] = 29; pixels[i + 1] = 24; pixels[i + 2] = 41; pixels[i + 3] = 255;
+    }
+    depthBuffer.fill(Infinity);
+  }
+
+  function drawDot(p, r, g, b, size = 3) {
+    for (let dy = -size; dy <= size; dy++)
+      for (let dx = -size; dx <= size; dx++)
+        if (dx * dx + dy * dy <= size * size + 1) setPixel(p.x + dx, p.y + dy, r, g, b);
+  }
+
+  function drawLine(a, b, r, g, bl) {
+    const steps = Math.min(2000, Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y))) || 1);
+    for (let i = 0; i <= steps; i++)
+      setPixel(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps, r, g, bl);
+  }
+
+  // ---------- running the reader's functions ----------
+
+  // Call one of the reader's functions and complain in plain words if the answer is unusable.
+  function ask(name, fn, keys, ...args) {
+    if (typeof fn !== 'function')
+      throw new Error(`I can't find a function called ${name}. Was it renamed or deleted?`);
+    const result = fn(...args);
+    if (result === undefined) throw new Error(`${name} didn't return anything. Is there a return at the end?`);
+    if (result === null || typeof result !== 'object') throw new Error(`${name} should return an object with ${keys.join(', ')}.`);
+    for (const k of keys)
+      if (typeof result[k] !== 'number' || Number.isNaN(result[k]))
+        throw new Error(`${name} returned an object whose ${k} is ${result[k]}. It should be a number.`);
+    return result;
+  }
+
+  const toWorld = (p, object) => ask('localToWorld', localToWorld, ['x', 'y', 'z'], p, object);
+  const toView = (p, camera) => ask('worldToView', worldToView, ['x', 'y', 'z'], p, camera);
+  // From a point in front of the camera to a pixel. z rides along for later chapters.
+  function toPixel(p) {
+    const flat = ask('project', project, ['x', 'y'], p);
+    const s = ask('toScreen', toScreen, ['x', 'y'], flat);
+    return { x: s.x, y: s.y, z: p.z };
+  }
+
+  // ---------- drawing ----------
+
+  function drawWire(points, edges, color, dots) {
+    const screen = points.map((p) => (p.z > NEAR ? toPixel(p) : null));
+    for (const [a, b] of edges)
+      if (screen[a] && screen[b]) drawLine(screen[a], screen[b], ...color);
+    if (dots) for (const s of screen) if (s) drawDot(s, 255, 255, 255);
+  }
+
+  function sampleTexture(texture, u, v) {
+    if (texture === 'checker') {
+      const on = (Math.floor(u * 8) + Math.floor(v * 12)) % 2 === 0;
+      return on ? [240, 236, 228] : [206, 60, 118];
+    }
+    const { width, height, data } = texture;
+    const col = Math.min(width - 1, Math.max(0, Math.floor(u * width)));
+    const row = Math.min(height - 1, Math.max(0, Math.floor((1 - v) * height)));
+    const i = (row * width + col) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  }
+
+  function fillTriangle(a, b, c, color, uvs, texture, light, chapter) {
+    const minX = Math.max(0, Math.floor(Math.min(a.x, b.x, c.x)));
+    const maxX = Math.min(WIDTH - 1, Math.ceil(Math.max(a.x, b.x, c.x)));
+    const minY = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y)));
+    const maxY = Math.min(HEIGHT - 1, Math.ceil(Math.max(a.y, b.y, c.y)));
+    const total = chapter >= 7 ? edge(a, b, c) : 1;
+    const corners = uvs && [a, b, c].map((p, i) => ({ u: uvs[i].u, v: uvs[i].v, z: p.z }));
+
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const p = { x: x + 0.5, y: y + 0.5 };
+        if (!insideTriangle(p, a, b, c)) continue;
+        let [r, g, bl] = color;
+        if (chapter >= 7) {
+          const w = { a: edge(b, c, p) / total, b: edge(c, a, p) / total, c: edge(a, b, p) / total };
+          const depth = 1 / (w.a / a.z + w.b / b.z + w.c / c.z);
+          if (!isClosest(x, y, depth, depthBuffer)) continue;
+          if (texture && corners) {
+            const { u, v } = pixelUV(w, ...corners);
+            [r, g, bl] = sampleTexture(texture, u, v);
+          }
+        }
+        setPixel(x, y, r * light, g * light, bl * light);
+      }
+    }
+  }
+
+  const TRI_COLORS = [[232,93,117],[244,162,97],[233,196,106],[96,190,152],[84,160,222],[150,120,220],
+                      [240,130,180],[120,200,210],[200,210,110],[230,120,80],[110,130,230],[190,140,200]];
+
+  function drawObject(object, camera, chapter) {
+    const model = models[object.model];
+    if (!model) return;
+    const world = model.points.map((p) => toWorld(p, object));
+    const view = chapter >= 4 ? world.map((p) => toView(p, camera)) : world;
+    if (chapter <= 4) return drawWire(view, model.edges, object.color, true);
+
+    const screen = view.map((p) => (p.z > NEAR ? toPixel(p) : null));
+    model.triangles.forEach(([i, j, k], n) => {
+      const a = screen[i], b = screen[j], c = screen[k];
+      if (!a || !b || !c) return;
+      let color = object.color;
+      let light = 1;
+      if (chapter === 5) color = TRI_COLORS[n % TRI_COLORS.length];
+      if (chapter >= 6) {
+        const normal = ask('faceNormal', faceNormal, ['x', 'y', 'z'], world[i], world[j], world[k]);
+        light = brightness(normal, TO_LIGHT);
+      }
+      const texture = chapter >= 8 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
+      fillTriangle(a, b, c, color, model.uvs && model.uvs[n], texture, light, chapter);
+    });
+    if (chapter === 5) drawWire(view, model.edges, [110, 98, 140], false);
+  }
+
+  // ---------- scenes, one or more per chapter ----------
+
+  const WOOD = [214, 170, 120];
+  const PINK = [236, 120, 170];
+  const BLUE = [120, 170, 240];
+  const at = (x, y, z) => ({ x, y, z });
+
+  const SMILEY = (() => {
+    const list = [];
+    for (let i = 0; i < 40; i++) list.push({ x: 120 * Math.cos((i / 40) * 6.2832), y: 120 * Math.sin((i / 40) * 6.2832) });
+    for (let i = 0; i <= 12; i++) list.push({ x: 70 * Math.cos(3.5 + i * 0.215), y: 70 * Math.sin(3.5 + i * 0.215) });
+    list.push({ x: -42, y: 40 }, { x: 42, y: 40 });
+    return list;
+  })();
+
+  function threeCrates(t) {
+    return [
+      { model: 'crate', position: at(-2.6, -0.4, 7), angle: t * 0.7, color: PINK },
+      { model: 'crate', position: at(0, 0.5, 9), angle: -t * 0.5, color: WOOD },
+      { model: 'crate', position: at(2.6, -0.4, 7), angle: t, color: BLUE },
+    ];
+  }
+
+  const SCENES = {
+    crates: threeCrates,
+    crate: (t) => [{ model: 'crate', position: at(0, -0.2, 4.4), angle: t * 0.6, color: WOOD, texture: 'crate' }],
+    monkey: (t) => [{ model: 'monkey', position: at(0, 0, 3.6), angle: Math.sin(t * 0.6) * 0.9, color: [226, 190, 160] }],
+    // The near crate is listed first, so without a depth buffer the far one covers it.
+    overlap: (t) => [
+      { model: 'crate', position: at(-0.6, -0.3, 4.6), angle: 0.5 + t * 0.5, color: PINK, texture: 'crate' },
+      { model: 'crate', position: at(1, 0.4, 7.4), angle: -t * 0.4, color: BLUE, texture: 'crate' },
+    ],
+    floor: () => [{ model: 'floor', position: at(0, -1, 4), angle: 0, color: PINK, texture: 'checker' }],
+    everything: (t) => [
+      { model: 'floor', position: at(0, -1.2, 5), angle: 0, color: PINK, texture: 'checker' },
+      { model: 'monkey', position: at(0, 0.45, 5), angle: Math.sin(t * 0.5) * 0.9, color: [226, 190, 160] },
+      { model: 'crate', position: at(-2.6, -0.2, 7.4), angle: t * 0.4, color: WOOD, texture: 'crate' },
+      { model: 'crate', position: at(2.6, -0.2, 7.4), angle: -t * 0.4, color: WOOD, texture: 'crate' },
+    ],
+  };
+
+  function render({ chapter, scene, t, camera, distance }) {
+    clear();
+    if (chapter === 1) {
+      drawLine({ x: 0, y: HEIGHT / 2 }, { x: WIDTH, y: HEIGHT / 2 }, 62, 53, 84);
+      drawLine({ x: WIDTH / 2, y: 0 }, { x: WIDTH / 2, y: HEIGHT }, 62, 53, 84);
+      for (const p of SMILEY) drawDot(ask('toScreen', toScreen, ['x', 'y'], p), 255, 205, 120);
+      return;
+    }
+    if (chapter === 2) {
+      const points = models.crate.points.map((p) => ({ x: p.x + 0.8, y: p.y - 0.6, z: p.z + distance }));
+      return drawWire(points, models.crate.edges, WOOD, true);
+    }
+    for (const object of SCENES[scene](t)) drawObject(object, camera, chapter);
+  }
+
+  // ---------- checks ----------
+
+  const close = (a, b) => typeof a === 'number' && Math.abs(a - b) < 0.002;
+  const same = (got, want) => Object.keys(want).every((k) => close(got[k], want[k]));
+  const num = (n) => (typeof n === 'number' ? String(Math.round(n * 1000) / 1000) : String(n));
+  const show = (o) => (o && typeof o === 'object' ? `{ ${Object.keys(o).map((k) => `${k}: ${num(o[k])}`).join(', ')} }` : num(o));
+
+  // Compare one call with the right answer. `mistakes` maps a likely wrong answer to advice.
+  function expect(label, name, fn, args, want, mistakes = []) {
+    const got = ask(name, fn, Object.keys(want), ...args);
+    if (same(got, want)) return { label, ok: true };
+    const known = mistakes.find(([wrong]) => same(got, wrong));
+    return { label, ok: false, detail: `Expected ${show(want)} but got ${show(got)}.${known ? ' ' + known[1] : ''}` };
+  }
+
+  function value(label, name, fn, args, test, want, advice = '') {
+    if (typeof fn !== 'function') throw new Error(`I can't find a function called ${name}. Was it renamed or deleted?`);
+    const got = fn(...args);
+    if (got === undefined) throw new Error(`${name} didn't return anything. Is there a return at the end?`);
+    if (test(got)) return { label, ok: true };
+    return { label, ok: false, detail: `Expected ${want} but got ${show(got)}. ${advice}` };
+  }
+
+  const CHECKS = {
+    1: () => [
+      expect('The center point (0, 0) lands on pixel (240, 180)', 'toScreen', toScreen, [{ x: 0, y: 0 }], { x: 240, y: 180 },
+        [[{ x: 480, y: 360 }, 'That is the full size. Use half of it.'], [{ x: 180, y: 240 }, 'WIDTH goes with x and HEIGHT goes with y.']]),
+      expect('A point left of center and above it, (-100, 50), lands on (140, 230)', 'toScreen', toScreen, [{ x: -100, y: 50 }], { x: 140, y: 230 }),
+    ],
+    2: () => [
+      expect('A point straight ahead lands in the center', 'project', project, [{ x: 0, y: 0, z: 5 }], { x: 0, y: 0 }),
+      expect('The point (1, 2, 4) lands at (75, 150)', 'project', project, [{ x: 1, y: 2, z: 4 }], { x: 75, y: 150 },
+        [[{ x: 0.25, y: 0.5 }, 'The division is right. Now multiply by ZOOM.'], [{ x: 300, y: 600 }, 'Now divide by point.z too.'], [{ x: 1200, y: 2400 }, 'Divide by z instead of multiplying.']]),
+      expect('Twice as far away is half as big: (1, 2, 8) lands at (37.5, 75)', 'project', project, [{ x: 1, y: 2, z: 8 }], { x: 37.5, y: 75 }),
+    ],
+    3: () => {
+      const p = { x: 1, y: 1, z: 0 };
+      const spun = { position: { x: 0, y: 0, z: 5 }, angle: Math.PI / 2 };
+      return [
+        expect('With no spin, the crate just moves to its position', 'localToWorld', localToWorld, [p, { position: { x: 3, y: 0, z: 5 }, angle: 0 }], { x: 4, y: 1, z: 5 },
+          [[p, 'The point was not moved. Add object.position to it.']]),
+        expect('With no position, the crate just spins', 'localToWorld', localToWorld, [p, { position: { x: 0, y: 0, z: 0 }, angle: Math.PI / 2 }], { x: 0, y: 1, z: -1 },
+          [[p, 'The point was not spun. Pass it to rotateY with object.angle.']]),
+        expect('With both, it spins in place', 'localToWorld', localToWorld, [p, spun], { x: 0, y: 1, z: 4 },
+          [[{ x: 5, y: 1, z: -1 }, 'This still moves first and spins second, so the crate swings around you.']]),
+      ];
+    },
+    4: () => [
+      expect('With the camera at (0, 0, 0), nothing changes', 'worldToView', worldToView, [{ x: 1, y: 2, z: 5 }, { position: { x: 0, y: 0, z: 0 } }], { x: 1, y: 2, z: 5 }),
+      expect('Camera moves 2 right, so the point moves 2 left', 'worldToView', worldToView, [{ x: 1, y: 2, z: 5 }, { position: { x: 2, y: 0, z: 0 } }], { x: -1, y: 2, z: 5 },
+        [[{ x: 3, y: 2, z: 5 }, 'The world moved the same way as the camera. It has to go the opposite way.'], [{ x: 1, y: 2, z: 5 }, 'The point did not move. Use camera.position.']]),
+      expect('Camera moves up 1 and forward 3', 'worldToView', worldToView, [{ x: 1, y: 2, z: 5 }, { position: { x: 0, y: 1, z: 3 } }], { x: 1, y: 1, z: 2 }),
+    ],
+    5: () => {
+      const up = [{ x: 0, y: 0 }, { x: 0, y: 10 }];
+      const a = { x: 0, y: 0 }, b = { x: 0, y: 10 }, c = { x: 10, y: 0 };
+      const flip = 'The sign is the wrong way round. Check the order of the subtraction.';
+      const zero = 'It is still returning 0.';
+      const why = (p) => (typeof edge === 'function' && edge(...up, p) === 0 ? zero : flip);
+      const first = [
+        value('edge: a point on the right side gives a positive number', 'edge', edge, [...up, { x: 4, y: 5 }], (g) => close(g, 40), '40', why({ x: 4, y: 5 })),
+        value('edge: a point on the left side gives a negative number', 'edge', edge, [...up, { x: -4, y: 5 }], (g) => close(g, -40), '-40', why({ x: -4, y: 5 })),
+        value('edge: it also works for a slanted edge', 'edge', edge, [{ x: 1, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 1 }], (g) => close(g, 10), '10', 'Measure both arrows from a.'),
+      ];
+      return [
+        ...first,
+        value('insideTriangle: a point in the middle is inside', 'insideTriangle', insideTriangle, [{ x: 3, y: 3 }, a, b, c], (g) => g === true, 'true', 'Go around in order: a to b, b to c, c to a.'),
+        value('insideTriangle: a point past the slanted edge is outside', 'insideTriangle', insideTriangle, [{ x: 8, y: 8 }, a, b, c], (g) => g === false, 'false', 'All three edges have to agree, so join the tests with &&.'),
+        value('insideTriangle: a point left of the triangle is outside', 'insideTriangle', insideTriangle, [{ x: -2, y: 3 }, a, b, c], (g) => g === false, 'false', 'All three edges have to agree, so join the tests with &&.'),
+      ];
+    },
+    6: () => {
+      const front = [{ x: 0, y: 0, z: 5 }, { x: 0, y: 2, z: 5 }, { x: 2, y: 0, z: 5 }];
+      const s = Math.SQRT1_2;
+      const list = [
+        expect('faceNormal: a wall facing you points straight at you', 'faceNormal', faceNormal, front, { x: 0, y: 0, z: -1 },
+          [[{ x: 0, y: 0, z: 1 }, 'It points into the wall. Swap the two arrows you give to cross.'], [{ x: 0, y: 0, z: -4 }, 'Right direction, but 4 long. Pass it through normalize.']]),
+        expect('faceNormal: a floor points straight up', 'faceNormal', faceNormal, [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 2 }, { x: 2, y: 0, z: 0 }], { x: 0, y: 1, z: 0 }),
+        value('brightness: facing the light gives 1', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], (g) => close(g, 1), '1', 'The formula is 0.2 + 0.8 * facing.'),
+        value('brightness: half turned away (60 degrees) gives 0.6', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }], (g) => close(g, 0.6), '0.6'),
+        value('brightness: facing away gives 0.2, never less', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 }], (g) => close(g, 0.2), '0.2', 'Use Math.max(0, ...) so facing never goes below 0.'),
+        value('brightness: x, y and z all count', 'brightness', brightness, [{ x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }], (g) => close(g, 0.2 + 0.8 * s), num(0.2 + 0.8 * s)),
+      ];
+      return list;
+    },
+    7: () => {
+      const buffer = new Float64Array(WIDTH * HEIGHT).fill(Infinity);
+      const call = (x, y, d) => isClosest(x, y, d, buffer);
+      const i = 20 * WIDTH + 10;
+      const out = [];
+      out.push(value('The first thing drawn on a pixel always wins', 'isClosest', call, [10, 20, 5], (g) => g === true, 'true'));
+      out.push({ label: 'Its depth is written into depthBuffer', ok: buffer[i] === 5, detail: buffer.indexOf(5) >= 0 ? `The 5 went into slot ${buffer.indexOf(5)} instead of ${i}. The slot is y * WIDTH + x.` : 'Nothing was saved. Set depthBuffer[index] = depth.' });
+      out.push(value('Something farther away loses', 'isClosest', call, [10, 20, 8], (g) => g === false, 'false', 'Compare depth with the number already in the buffer.'));
+      out.push({ label: 'Losing leaves the saved depth alone', ok: buffer[i] === 5, detail: `The slot should still hold 5 but holds ${num(buffer[i])}. Only save when the new depth is smaller.` });
+      out.push(value('Something nearer wins', 'isClosest', call, [10, 20, 2], (g) => g === true, 'true', 'Smaller depth means nearer.'));
+      out.push(value('Other pixels are not affected', 'isClosest', call, [11, 20, 9], (g) => g === true, 'true', 'Each pixel needs its own slot: y * WIDTH + x.'));
+      return out;
+    },
+    8: () => {
+      const w = { a: 0.5, b: 0.25, c: 0.25 };
+      const flat = [{ u: 0, v: 0, z: 4 }, { u: 0, v: 1, z: 4 }, { u: 1, v: 1, z: 4 }];
+      const deep = [{ u: 0, v: 0, z: 2 }, { u: 0, v: 1, z: 8 }, { u: 1, v: 1, z: 8 }];
+      return [
+        expect('Part 1: on corner a, you get exactly a\'s u and v', 'pixelUV', pixelUV, [{ a: 1, b: 0, c: 0 }, { u: 0.3, v: 0.7, z: 4 }, flat[1], flat[2]], { u: 0.3, v: 0.7 }),
+        expect('Part 1: the corners blend by weight', 'pixelUV', pixelUV, [w, ...flat], { u: 0.25, v: 0.5 }),
+        expect('Part 2: far corners count for less', 'pixelUV', pixelUV, [w, ...deep], { u: 0.1, v: 0.2 },
+          [[{ u: 0.25, v: 0.5 }, 'This is the plain blend from part 1, which ignores z. Expected until you do part 2.'], [{ u: 0.03125, v: 0.0625 }, 'You blended u / z and v / z. The last step is to divide by the blended 1 / z.']]),
+      ];
+    },
+  };
+
+  // ---------- talking to the page ----------
+
+  self.onmessage = ({ data }) => {
+    try {
+      if (data.type === 'start') {
+        const m = data.monkey;
+        models.monkey = { points: m.points.map(([x, y, z]) => ({ x, y, z })), triangles: m.triangles, edges: [] };
+        crateTexture = data.texture;
+        const checks = data.chapter in CHECKS && data.check ? CHECKS[data.chapter]() : [];
+        self.postMessage({ type: 'checks', checks });
+      } else {
+        render(data);
+        self.postMessage({ type: 'frame', pixels: pixels.slice() });
+      }
+    } catch (error) {
+      self.postMessage({ type: 'error', during: data.type, message: String(error.message || error), stack: String(error.stack || '') });
+    }
+  };
+}

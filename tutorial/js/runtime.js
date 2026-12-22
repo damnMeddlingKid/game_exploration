@@ -386,7 +386,7 @@ function runtimeTail() {
         const got = typeof edge === 'function' ? edge(a, b, p) : 0;
         const slip = got === 0 ? 'It is still returning 0.'
           : close(got, ab.x * ap.x + ab.y * ap.y) ? 'This tells you ahead or behind. Give the arrow to b its quarter turn first.'
-          : close(got, -want) ? 'Left and right are swapped. The quarter turn gives { x: ab.y, y: -ab.x }.'
+          : close(got, -want) ? 'Left and right are swapped. Check which part gets the minus sign in the quarter turn.'
           : close(got, ab.y * p.x - ab.x * p.y) ? 'Use the arrow from a to p, not p itself.'
           : 'Check that both arrows start at a: the end minus a.';
         return value(label, 'edge', edge, [a, b, p], (g) => close(g, want), num(want), slip);

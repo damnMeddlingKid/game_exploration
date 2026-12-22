@@ -143,10 +143,11 @@ FIGURES.spin = (el) => {
   const eye = [120, 125], far = 72;
   player(el, 'fig-spin', 'Angle', 7, (t) => {
     const a = t * Math.PI * 2;
-    const base = (body) => svg(240, 240, 'Seen from above', body + topCamera(...eye) + text([eye[0], eye[1] + 30], 'you', '', 'middle'));
+    const base = (body, you = topCamera(...eye) + text([eye[0], eye[1] + 30], 'you', '', 'middle')) => svg(240, 240, 'Seen from above', body + you);
     wrong.innerHTML = base(`<circle cx="${eye[0]}" cy="${eye[1]}" r="${far}" class="orbit"/>` + topCrate(eye[0] + far * Math.sin(a), eye[1] - far * Math.cos(a), 19, a, 'f-pink'));
     right.innerHTML = base(`<g opacity=".4">${topCrate(...eye, 19, a, 'f-wood')}</g>` + line([eye[0], eye[1] - 24], [eye[0], eye[1] - far + 28], 's-ink dash') + topCrate(eye[0], eye[1] - far, 19, a, 'f-wood') +
-      text([eye[0] + 34, eye[1] + 5], '1. spin here') + text([eye[0] + 34, eye[1] - far + 5], '2. move there'));
+      text([eye[0] + 34, eye[1] + 5], '1. spin here') + text([eye[0] + 34, eye[1] - far + 5], '2. move there'),
+      dot(eye, 4) + text([eye[0], eye[1] + 44], 'you, at (0, 0, 0)', '', 'middle'));
   }, 0.12);
 };
 

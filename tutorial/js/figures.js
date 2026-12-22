@@ -157,8 +157,8 @@ FIGURES.spaces = (el) => {
       text([174, 54], '(1, 1)') + text([66, 54], '(\u22121, 1)', '', 'end') + text([174, 166], '(1, \u22121)') + text([66, 166], '(\u22121, \u22121)', '', 'end')) +
     '</div></div><div><h4>World space: used three times</h4><div class="canvas">' +
     svg(240, 210, 'The same crate placed three times at different positions and angles',
-      crate(52, 86, 16, 0.5, 'f-pink') + text([52, 128], '(\u22122.6, 7)', '', 'middle') + crate(120, 42, 16, 0, 'f-wood') + text([120, 84], '(0, 9)', '', 'middle') +
-      crate(188, 86, 16, 1.1, 'f-blue') + text([188, 128], '(2.6, 7)', '', 'middle') + topCamera(120, 176) + text([120, 204], 'you', '', 'middle')) +
+      crate(52, 86, 16, 0.5, 'f-pink') + text([52, 128], 'at (\u22122.6, 7)', '', 'middle') + crate(120, 42, 16, 0, 'f-wood') + text([120, 84], 'at (0, 9)', '', 'middle') +
+      crate(188, 86, 16, 1.1, 'f-blue') + text([188, 128], 'at (2.6, 7)', '', 'middle') + topCamera(120, 176) + text([120, 204], 'you', '', 'middle')) +
     '</div></div></div><p class="readout">Both seen from above, so the numbers are <b class="x">x</b> and <b class="z">z</b>.</p>';
 };
 
@@ -206,26 +206,38 @@ FIGURES.cameraLie = (el) => {
 const side = (a, b, p) => (b[1] - a[1]) * (p[0] - a[0]) - (b[0] - a[0]) * (p[1] - a[1]);
 
 FIGURES.edge = (el) => {
-  // One square is one unit. The edge goes straight up so the sum is easy to follow.
+  // One square is one unit and a sits at (0, 0), so the sum is easy to follow.
   const U = 28, O = [240, 230];
   const M = (x, y) => [O[0] + x * U, O[1] - y * U];
-  let p = [4, 3];
-  el.innerHTML = '<div class="canvas"></div><p class="readout"></p>';
+  const at = { p: [4, 3], b: [0, 7] };
+  el.innerHTML = '<div class="canvas clip"></div><p class="readout"></p>';
   const holder = el.firstChild;
   const draw = () => {
-    const v = side([0, 0], [0, 7], p);
+    const { p, b } = at;
+    const v = side([0, 0], b, p);
     const tone = v > 0 ? 'y' : v < 0 ? 'x' : 'ink';
-    holder.innerHTML = svg(480, 260, 'An edge from a up to b, with a draggable point p',
-      `<rect x="240" y="0" width="240" height="260" class="half"/>` +
+    const far = (k, m) => M(b[0] * k + b[1] * m, b[1] * k - b[0] * m); // k along the edge, m to its right
+    const label = (q, s) => text([q[0], q[1]], s, 'bold', 'middle');
+    holder.innerHTML = svg(480, 260, 'An edge from a to b, and a point p. Both b and p can be dragged',
+      poly([far(-20, 0), far(20, 0), far(20, 20), far(-20, 20)], 'half') +
       Array.from({ length: 17 }, (_, i) => line([M(i - 8, 0)[0], 0], [M(i - 8, 0)[0], 260], 's-faint')).join('') +
       Array.from({ length: 10 }, (_, i) => line([0, M(0, i - 1)[1]], [480, M(0, i - 1)[1]], 's-faint')).join('') +
-      arrow(M(0, 0), M(0, 7), 's-ink') + text([M(0, 0)[0] - 10, M(0, 0)[1] + 5], 'a', 'bold', 'end') + text([M(0, 7)[0] - 10, M(0, 7)[1] + 10], 'b', 'bold', 'end') +
-      arrow(M(0, 0), M(...p), 's-pink') + dot(M(...p), 9, 'f-pink') + text([M(...p)[0] + 14, M(...p)[1] + 5], 'p', 'bold') +
-      text([14, 24], 'left: negative', 'x bold') + text([466, 24], 'right: positive', 'y bold', 'end'));
-    el.children[1].innerHTML = `a = (0, 0), b = (0, 7), p = (${$n(p[0])}, ${$n(p[1])}) &nbsp; edge = 7 \u00d7 ${$n(p[0])} \u2212 0 \u00d7 ${$n(p[1])} = <b class="${tone}">${$n(v)}</b>`;
+      arrow(M(0, 0), M(...b), 's-ink') + dot(M(...b), 9, 'f-ink') + label([M(0, 0)[0], M(0, 0)[1] + 20], 'a') + label([M(...b)[0] - 18, M(...b)[1] + 5], 'b') +
+      line(M(0, 0), M(...p), 's-pink dash') + dot(M(...p), 9, 'f-pink') + label([M(...p)[0] + 18, M(...p)[1] + 5], 'p') +
+      text([14, 248], 'green side: right of the edge', 'y bold'));
+    el.children[1].innerHTML = `a = (0, 0), b = (${$n(b[0])}, ${$n(b[1])}), p = (${$n(p[0])}, ${$n(p[1])})<br>${$n(b[1])} \u00d7 ${$n(p[0])} \u2212 ${$n(b[0])} \u00d7 ${$n(p[1])} = <b class="${tone}">${$n(v)}</b>`;
   };
   draw();
-  draggable(holder, (x, y) => { p = [clamp(Math.round((x - O[0]) / U), -8, 8), clamp(Math.round((O[1] - y) / U), 0, 7)]; draw(); });
+  let grabbed = 'p';
+  holder.addEventListener('pointerdown', (e) => { grabbed = null; });
+  draggable(holder, (x, y) => {
+    const near = (q) => Math.hypot(M(...q)[0] - x, M(...q)[1] - y);
+    grabbed ||= near(at.b) < near(at.p) ? 'b' : 'p';
+    const q = [clamp(Math.round((x - O[0]) / U), -8, 8), clamp(Math.round((O[1] - y) / U), 0, 7)];
+    if (grabbed === 'b' && !q[0] && !q[1]) return; // an edge needs some length
+    at[grabbed] = q;
+    draw();
+  });
 };
 
 FIGURES.inside = (el) => {
@@ -277,13 +289,17 @@ FIGURES.fill = (el) => {
 // ---------- 6. shading ----------
 
 FIGURES.normal = (el) => {
-  const a = [150, 200], b = [215, 80], c = [345, 185];
-  const mid = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
-  el.innerHTML = '<div class="canvas">' + svg(480, 240, 'Two edges of a triangle and the normal sticking out of it',
-    poly([a, b, c], 'f-wood') + arrow(a, b, 's-ink') + arrow(a, c, 's-ink') + arrow(mid, [mid[0] + 92, mid[1] - 118], 's-pink') +
-    text([a[0] - 12, a[1] + 8], 'a', 'bold', 'end') + text([b[0] - 6, b[1] - 10], 'b', 'bold', 'end') + text([c[0] + 10, c[1] + 10], 'c', 'bold') +
-    text([a[0] + 16, b[1] + 58], 'b \u2212 a', '', 'end') + text([(a[0] + c[0]) / 2, a[1] + 22], 'c \u2212 a', '', 'middle') +
-    text([mid[0] + 104, mid[1] - 108], 'normal: straight out', 'pink bold')) + '</div>';
+  // A tile lying on a floor grid, seen from slightly above, with the arrow standing on it.
+  const P = (x, z, y = 0) => [240 + x * 44 + z * 24, 178 - z * 26 - y * 44];
+  const a = [-2, -1], b = [-1.7, 1.7], c = [2.4, -0.6], m = [-0.1, -0.05];
+  const grid = Array.from({ length: 9 }, (_, i) => line(P(i - 4, -2), P(i - 4, 2.4), 's-faint')).join('') + Array.from({ length: 5 }, (_, i) => line(P(-4, i - 2), P(4, i - 2), 's-faint')).join('');
+  const mark = (dx, dz) => `<polyline points="${[P(m[0] + dx, m[1] + dz), P(m[0] + dx, m[1] + dz, 0.4), P(m[0], m[1], 0.4)].map((p) => p.join()).join(' ')}" class="corner"/>`;
+  const put = (p, dx, dy, s, cls = '', anchor = 'start') => text([p[0] + dx, p[1] + dy], s, cls, anchor);
+  el.innerHTML = '<div class="canvas">' + svg(480, 240, 'A triangle lying flat like a floor tile, with the normal standing straight up on it',
+    grid + poly([P(...a), P(...b), P(...c)], 'f-wood') + arrow(P(...a), P(...b), 's-ink') + arrow(P(...a), P(...c), 's-ink') +
+    mark(0.42, 0) + mark(-0.2, -0.5) + arrow(P(...m), P(...m, 3.3), 's-pink') +
+    put(P(...a), -10, 10, 'a', 'bold', 'end') + put(P(...b), -6, -8, 'b', 'bold', 'end') + put(P(...c), 10, 6, 'c', 'bold') +
+    put(P(...m, 3.3), 14, 10, 'normal', 'pink bold')) + '</div>';
 };
 
 FIGURES.light = (el) => {
@@ -321,7 +337,7 @@ FIGURES.depth = (el) => {
   const note = el.querySelector('.readout');
   const button = el.querySelector('button');
   const box = el.querySelector('input');
-  let step = 0;
+  let step = 1;
   const draw = () => {
     const color = {}, depth = {};
     let lost = 0;

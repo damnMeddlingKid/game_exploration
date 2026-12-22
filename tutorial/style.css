@@ -56,7 +56,7 @@ button:disabled { opacity: .45; cursor: default }
 .hero h1 { font-size: clamp(34px, 4.4vw, 52px); line-height: 1.05; margin: 0 0 20px; text-wrap: balance }
 .hero p { max-width: 34em; margin: 0 0 16px }
 .hero a:not(.button) { color: #a9c9ff }
-.hero canvas { width: 100%; height: auto; background: var(--deeper); border-radius: 6px }
+.hero canvas { width: 100%; height: auto; background: #302844; border-radius: 6px }
 .toc { max-width: 860px; padding: 40px max(5vw, 20px) 72px }
 .toc h2 { margin: 28px 0 12px } .toc h2:first-child { margin-top: 0 }
 .toc ol { columns: 2; column-gap: 40px; padding-left: 1.4em } .toc li { padding: 5px 0; break-inside: avoid }
@@ -72,8 +72,11 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .use { background: var(--soft); padding: 14px 16px; border-radius: 6px; line-height: 1.6; margin: 0 0 16px }
 .aside { border-top: 1px solid var(--rule); padding-top: 14px; color: var(--dim); font-size: 16px }
 
-.work { background: var(--deep); color: var(--paper); position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 14px 20px 28px }
-.viewer { max-width: calc(46vh * 4 / 3); min-width: min(100%, 380px); margin-inline: auto }
+.work { background: var(--deep); color: var(--paper); position: sticky; top: 56px; height: calc(100vh - 56px); display: flex; flex-direction: column }
+.scroller { flex: 1 1 auto; overflow-y: auto; padding: 10px 20px 12px }
+.dock { flex: 0 0 auto; padding: 0 20px; border-top: 1px solid #51437a }
+#result { max-height: 34vh; overflow-y: auto } #result:not(:empty) { padding-top: 10px }
+.viewer { max-width: calc(42vh * 4 / 3); min-width: min(100%, 320px); margin-inline: auto }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px }
 .bar > :first-child { margin-right: auto }
 .tabs { display: flex; gap: 2px }
@@ -81,7 +84,7 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .bar button:hover, .pad button:hover { background: #40345e }
 .bar button[aria-pressed=true] { background: #51437a; color: #fff }
 .stage { position: relative }
-.stage canvas { display: block; width: 100%; height: auto; background: var(--deeper); border-radius: 6px }
+.stage canvas { display: block; width: 100%; height: auto; background: #302844; border-radius: 6px }
 .flag { position: absolute; left: 10px; top: 10px; margin: 0; background: var(--hot); color: #2a0615; font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 4px }
 .pad { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 15px; margin-top: 4px; touch-action: none; user-select: none }
 .pad span { margin-right: auto; color: #cfc6e2 }
@@ -98,7 +101,7 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .code textarea::selection { background: #6b5a9c88 }
 .editor:focus-within { box-shadow: 0 0 0 2px #8f7cc4 }
 
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 }
 .keys { font-size: 14px; color: #b8adcf; margin-right: auto }
 .work .small { background: #40345e; color: var(--paper) } .work .small:hover { background: #51437a }
 .hint, .error, .won { margin: 0 0 10px; padding: 10px 14px; border-radius: 6px; background: #3a2f57 }
@@ -106,10 +109,10 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .solution { background: var(--deeper); padding: 14px 16px; border-radius: 6px; margin-bottom: 10px; line-height: 1.55 }
 .error { background: #6e2233 } .error b { margin-right: 6px }
 .checks { list-style: none; margin: 0 0 10px; padding: 0 }
-.checks li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; padding: 6px 0; font-size: 16px; line-height: 1.45 }
+.checks li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 2px 0; font-size: 15px; line-height: 1.4 }
 .checks .ok b { color: #6fd388 } .checks .no b { color: #ffb08a }
 .checks em { display: block; font-style: normal; color: #d3c9e8; font-size: 15px }
-.won { background: #1f5a34 } .won p { margin: 0 0 10px }
+.won { background: #1f5a34; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px } .won p { margin: 0; flex: 1 1 260px; line-height: 1.45 }
 .logs { background: var(--deeper); padding: 10px 14px; border-radius: 6px }
 
 /* figures */
@@ -138,13 +141,14 @@ svg line { stroke-width: 1.5 } svg .thick { stroke-width: 3 } svg .fat { stroke-
 .f-soft { fill: var(--soft) } .f-pinksoft { fill: color-mix(in srgb, var(--hot) 35%, var(--bg)) } .f-wood { fill: var(--wood) } .f-blue { fill: var(--blue) } .f-sun { fill: var(--sun) }
 .f-tree { fill: #3f8f56 } .f-trunk { fill: #8a5a33 } .shade { filter: brightness(.65) }
 .screen { fill: var(--deep) } .half { fill: color-mix(in srgb, var(--y) 12%, transparent) }
+.corner { fill: none; stroke: var(--ink); stroke-width: 1.5 }
 .guide { stroke: #6d5f91; stroke-dasharray: 4 4 } .orbit { fill: none; stroke: var(--dim); stroke-dasharray: 4 5 }
 .outline { fill: none; stroke: #fff; stroke-width: 2.5 } .box { fill: none; stroke: #cfc6e2; stroke-dasharray: 5 4 } .cursor { fill: none; stroke: #fff; stroke-width: 3 }
 
 @media (max-width: 960px) {
   .chapter, .hero { grid-template-columns: minmax(0, 1fr) }
   .hero { gap: 28px; padding-block: 32px 36px }
-  .work { position: static; height: auto; padding-bottom: 48px }
+  .work { position: static; height: auto; padding-bottom: 32px } .scroller, #result { overflow: visible; max-height: none }
   .viewer { max-width: 560px }
   article { padding-bottom: 32px }
 }

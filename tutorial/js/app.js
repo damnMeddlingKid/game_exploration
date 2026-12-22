@@ -190,6 +190,7 @@ if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
     ${c.lesson}
   </article>
   <section class="work" aria-label="Exercise">
+    <div class="scroller">
     <div class="viewer">
       <div class="bar">
         ${view.scenes.length > 1 ? `<div class="tabs" role="group" aria-label="Scene">${view.scenes.map(([id, label], i) => `<button type="button" data-scene="${id}" aria-pressed="${i === 0}">${label}</button>`).join('')}</div>` : '<span>Viewer</span>'}
@@ -202,6 +203,10 @@ if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
       ${skipped.length ? `<p class="skipped">You haven't finished ${skipped.map((k) => `<a href="#${k.id}">${k.step}</a>`).join(', ')} yet, so the viewer uses our version there.</p>` : ''}
     </div>
     <div class="editor"></div>
+    <div id="help"></div>
+    </div>
+    <div class="dock">
+    <div id="result" aria-live="polite"></div>
     <div class="actions">
       <button type="button" class="button" id="run">Run</button>
       <span class="keys">or Ctrl + Enter</span>
@@ -209,8 +214,7 @@ if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
       <button type="button" class="small" id="solution">Show solution</button>
       <button type="button" class="small" id="reset">Start over</button>
     </div>
-    <div id="help"></div>
-    <div id="result" aria-live="polite"></div>
+    </div>
   </section>
 </div>`;
     fillFigures();
@@ -242,17 +246,28 @@ if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
         checks: (checks) => {
           if (!checking) return;
           const ok = checks.every((k) => k.ok);
+          const first = checks.find((k) => !k.ok); // one problem at a time
           if (ok) { mine.passed = code; save(); drawNav(c.id); }
           result.innerHTML = `
-<ul class="checks">${checks.map((k) => `<li class="${k.ok ? 'ok' : 'no'}"><b>${k.ok ? 'Pass' : 'Not yet'}</b><span>${escapeHtml(k.label)}${k.ok ? '' : `<em>${escapeHtml(k.detail)}</em>`}</span></li>`).join('')}</ul>
+<ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : checks.map((k) => `<li class="${k.ok ? 'ok' : 'no'}"><b>${k.ok ? 'Pass' : 'Not yet'}</b><span>${escapeHtml(k.label)}${k === first ? `<em>${escapeHtml(k.detail)}</em>` : ''}</span></li>`).join('')}</ul>
 ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.id : 'finish'}">${next ? `Next: ${next.title}` : 'See what you built'}</a></div>` : ''}${printLogs()}`;
-          result.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+          showResult();
         },
         error: (message, line) => {
           editor.mark(line);
+          const bare = message.match(/^([xyz]) is not defined/);
+          if (bare) message += `. Did you mean point.${bare[1]}?`;
           result.innerHTML = `<p class="error"><b>${line ? `Line ${line}:` : "That didn't work."}</b> ${escapeHtml(message)}</p>${printLogs()}`;
+          showResult();
         },
       });
+    }
+
+    // Bring the picture back into view on wide screens, the verdict on narrow ones.
+    function showResult() {
+      const behavior = calm ? 'auto' : 'smooth';
+      if (matchMedia('(min-width: 961px)').matches) main.querySelector('.scroller').scrollTo({ top: 0, behavior });
+      else result.scrollIntoView({ block: 'nearest', behavior });
     }
 
     const goal = get('goal');
@@ -278,6 +293,7 @@ ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.
     const help = get('help');
     get('hint').onclick = (e) => {
       help.insertAdjacentHTML('beforeend', `<p class="hint"><b>Hint ${shown + 1}</b> ${escapeHtml(c.hints[shown])}</p>`);
+      help.lastChild.scrollIntoView({ block: 'nearest' });
       shown++;
       e.target.textContent = 'Another hint';
       e.target.disabled = shown === c.hints.length;
@@ -287,6 +303,7 @@ ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.
       e.target.textContent = open ? 'Show solution' : 'Hide solution';
       if (open) return open.remove();
       help.insertAdjacentHTML('beforeend', `<div class="solution"><pre>${highlight(c.solution)}</pre></div>`);
+      help.lastChild.scrollIntoView({ block: 'nearest' });
     };
     get('reset').onclick = (e) => {
       if (e.target.dataset.sure) {

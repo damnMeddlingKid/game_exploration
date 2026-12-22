@@ -84,7 +84,7 @@ function runtimeTail() {
 
   function clear() {
     for (let i = 0; i < pixels.length; i += 4) {
-      pixels[i] = 29; pixels[i + 1] = 24; pixels[i + 2] = 41; pixels[i + 3] = 255;
+      pixels[i] = 48; pixels[i + 1] = 40; pixels[i + 2] = 68; pixels[i + 3] = 255;
     }
     depthBuffer.fill(Infinity);
   }
@@ -109,10 +109,10 @@ function runtimeTail() {
       throw new Error(`I can't find a function called ${name}. Was it renamed or deleted?`);
     const result = fn(...args);
     if (result === undefined) throw new Error(`${name} didn't return anything. Is there a return at the end?`);
-    if (result === null || typeof result !== 'object') throw new Error(`${name} should return an object with ${keys.join(', ')}.`);
+    if (result === null || typeof result !== 'object') throw new Error(`${name} should return an object with ${keys.join(', ')}.${typeof result === 'string' ? ' JavaScript can\'t add two objects with +. Add x, y and z one by one.' : ''}`);
     for (const k of keys)
       if (typeof result[k] !== 'number' || Number.isNaN(result[k]))
-        throw new Error(`${name} returned an object whose ${k} is ${result[k]}. It should be a number.`);
+        throw new Error(`${name} returned an object whose ${k} is ${result[k]}. It should be a number, so check the names you used.${name === 'worldToView' ? ' The camera\'s x is camera.position.x.' : ''}`);
     return result;
   }
 
@@ -197,7 +197,7 @@ function runtimeTail() {
       const texture = chapter >= 8 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
       fillTriangle(a, b, c, color, model.uvs && model.uvs[n], texture, light, chapter);
     });
-    if (chapter === 5) drawWire(view, model.edges, [110, 98, 140], false);
+    if (chapter === 5) drawWire(view, model.edges, [140, 126, 172], false);
   }
 
   // ---------- scenes, one or more per chapter ----------
@@ -244,8 +244,8 @@ function runtimeTail() {
   function render({ chapter, scene, t, camera, distance }) {
     clear();
     if (chapter === 1) {
-      drawLine({ x: 0, y: HEIGHT / 2 }, { x: WIDTH, y: HEIGHT / 2 }, 62, 53, 84);
-      drawLine({ x: WIDTH / 2, y: 0 }, { x: WIDTH / 2, y: HEIGHT }, 62, 53, 84);
+      drawLine({ x: 0, y: HEIGHT / 2 }, { x: WIDTH, y: HEIGHT / 2 }, 86, 75, 114);
+      drawLine({ x: WIDTH / 2, y: 0 }, { x: WIDTH / 2, y: HEIGHT }, 86, 75, 114);
       for (const p of SMILEY) drawDot(ask('toScreen', toScreen, ['x', 'y'], p), 255, 205, 120);
       return;
     }
@@ -298,7 +298,7 @@ function runtimeTail() {
         expect('With no spin, the crate just moves to its position', 'localToWorld', localToWorld, [p, { position: { x: 3, y: 0, z: 5 }, angle: 0 }], { x: 4, y: 1, z: 5 },
           [[p, 'The point was not moved. Add object.position to it.']]),
         expect('With no position, the crate just spins', 'localToWorld', localToWorld, [p, { position: { x: 0, y: 0, z: 0 }, angle: Math.PI / 2 }], { x: 0, y: 1, z: -1 },
-          [[p, 'The point was not spun. Pass it to rotateY with object.angle.']]),
+          [[p, 'The point was not spun. rotateY returns a new point, so use the one it returns.']]),
         expect('With both, it spins in place', 'localToWorld', localToWorld, [p, spun], { x: 0, y: 1, z: 4 },
           [[{ x: 5, y: 1, z: -1 }, 'This still moves first and spins second, so the crate swings around you.']]),
       ];
@@ -320,9 +320,11 @@ function runtimeTail() {
         value('edge: a point on the left side gives a negative number', 'edge', edge, [...up, { x: -4, y: 5 }], (g) => close(g, -40), '-40', why({ x: -4, y: 5 })),
         value('edge: it also works for a slanted edge', 'edge', edge, [{ x: 1, y: 2 }, { x: 5, y: 4 }, { x: 4, y: 1 }], (g) => close(g, 10), '10', 'Measure both arrows from a.'),
       ];
+      const yesNo = typeof insideTriangle === 'function' && typeof insideTriangle({ x: 3, y: 3 }, a, b, c) === 'number'
+        ? 'edge returns a number, so check that each one is >= 0.' : '';
       return [
         ...first,
-        value('insideTriangle: a point in the middle is inside', 'insideTriangle', insideTriangle, [{ x: 3, y: 3 }, a, b, c], (g) => g === true, 'true', 'Go around in order: a to b, b to c, c to a.'),
+        value('insideTriangle: a point in the middle is inside', 'insideTriangle', insideTriangle, [{ x: 3, y: 3 }, a, b, c], (g) => g === true, 'true', yesNo || 'Go around in order: a to b, b to c, c to a.'),
         value('insideTriangle: a point past the slanted edge is outside', 'insideTriangle', insideTriangle, [{ x: 8, y: 8 }, a, b, c], (g) => g === false, 'false', 'All three edges have to agree, so join the tests with &&.'),
         value('insideTriangle: a point left of the triangle is outside', 'insideTriangle', insideTriangle, [{ x: -2, y: 3 }, a, b, c], (g) => g === false, 'false', 'All three edges have to agree, so join the tests with &&.'),
       ];
@@ -332,7 +334,7 @@ function runtimeTail() {
       const s = Math.SQRT1_2;
       const list = [
         expect('faceNormal: a wall facing you points straight at you', 'faceNormal', faceNormal, front, { x: 0, y: 0, z: -1 },
-          [[{ x: 0, y: 0, z: 1 }, 'It points into the wall. Swap the two arrows you give to cross.'], [{ x: 0, y: 0, z: -4 }, 'Right direction, but 4 long. Pass it through normalize.']]),
+          [[{ x: 0, y: 0, z: 1 }, 'It points into the wall. Check that you wrote subtract(b, a) and subtract(c, a), and that the arrow to b comes first in cross.'], [{ x: 0, y: 0, z: -4 }, 'Right direction, but 4 long. Pass it through normalize.']]),
         expect('faceNormal: a floor points straight up', 'faceNormal', faceNormal, [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 2 }, { x: 2, y: 0, z: 0 }], { x: 0, y: 1, z: 0 }),
         value('brightness: facing the light gives 1', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], (g) => close(g, 1), '1', 'The formula is 0.2 + 0.8 * facing.'),
         value('brightness: half turned away (60 degrees) gives 0.6', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }], (g) => close(g, 0.6), '0.6'),
@@ -346,8 +348,9 @@ function runtimeTail() {
       const call = (x, y, d) => isClosest(x, y, d, buffer);
       const i = 20 * WIDTH + 10;
       const out = [];
-      out.push(value('The first thing drawn on a pixel always wins', 'isClosest', call, [10, 20, 5], (g) => g === true, 'true'));
-      out.push({ label: 'Its depth is written into depthBuffer', ok: buffer[i] === 5, detail: buffer.indexOf(5) >= 0 ? `The 5 went into slot ${buffer.indexOf(5)} instead of ${i}. The slot is y * WIDTH + x.` : 'Nothing was saved. Set depthBuffer[index] = depth.' });
+      let early;
+      out.push(value('The first thing drawn on a pixel always wins', 'isClosest', (...a) => (early = call(...a)), [10, 20, 5], (g) => g === true, 'true', 'The slot starts at Infinity and 5 is smaller, which means nearer. Check your < sign.'));
+      out.push({ label: 'Its depth is written into depthBuffer', ok: buffer[i] === 5, detail: early === false ? 'You returned false for the first thing drawn. Smaller depth means nearer, so check your < sign.' : buffer.indexOf(5) >= 0 ? `The 5 went into slot ${buffer.indexOf(5)} instead of ${i}. The slot is y * WIDTH + x.` : 'Nothing was saved. Set depthBuffer[index] = depth.' });
       out.push(value('Something farther away loses', 'isClosest', call, [10, 20, 8], (g) => g === false, 'false', 'Compare depth with the number already in the buffer.'));
       out.push({ label: 'Losing leaves the saved depth alone', ok: buffer[i] === 5, detail: `The slot should still hold 5 but holds ${num(buffer[i])}. Only save when the new depth is smaller.` });
       out.push(value('Something nearer wins', 'isClosest', call, [10, 20, 2], (g) => g === true, 'true', 'Smaller depth means nearer.'));
@@ -359,10 +362,11 @@ function runtimeTail() {
       const flat = [{ u: 0, v: 0, z: 4 }, { u: 0, v: 1, z: 4 }, { u: 1, v: 1, z: 4 }];
       const deep = [{ u: 0, v: 0, z: 2 }, { u: 0, v: 1, z: 8 }, { u: 1, v: 1, z: 8 }];
       return [
-        expect('Part 1: on corner a, you get exactly a\'s u and v', 'pixelUV', pixelUV, [{ a: 1, b: 0, c: 0 }, { u: 0.3, v: 0.7, z: 4 }, flat[1], flat[2]], { u: 0.3, v: 0.7 }),
+        expect('Part 1: on corner a, you get exactly a\'s u and v', 'pixelUV', pixelUV, [{ a: 1, b: 0, c: 0 }, { u: 0.3, v: 0.7, z: 4 }, flat[1], flat[2]], { u: 0.3, v: 0.7 },
+          [[{ u: 0.075, v: 0.175 }, 'Almost. Now divide u and v by total.']]),
         expect('Part 1: the corners blend by weight', 'pixelUV', pixelUV, [w, ...flat], { u: 0.25, v: 0.5 }),
         expect('Part 2: far corners count for less', 'pixelUV', pixelUV, [w, ...deep], { u: 0.1, v: 0.2 },
-          [[{ u: 0.25, v: 0.5 }, 'This is the plain blend from part 1, which ignores z. Expected until you do part 2.'], [{ u: 0.03125, v: 0.0625 }, 'You blended u / z and v / z. The last step is to divide by the blended 1 / z.']]),
+          [[{ u: 0.25, v: 0.5 }, 'This is the plain blend from part 1, which ignores z. Expected until you do part 2.'], [{ u: 0.03125, v: 0.0625 }, 'Almost. Now divide u and v by total.']]),
       ];
     },
   };

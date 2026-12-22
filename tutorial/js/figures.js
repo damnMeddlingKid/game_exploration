@@ -96,7 +96,7 @@ FIGURES.screen = (el) => {
 
 FIGURES.axes = (el) => {
   const o = [150, 170];
-  const box = (x, y, z) => [o[0] + 90 + x * 60 + z * 62, o[1] - 20 - y * 60 - z * 26];
+  const box = (x, y, z) => [o[0] + (x + 0.9) * 50 + (z + 0.9) * 62, o[1] + (x + 0.9) * 10 - (y - 1) * 50 - (z + 0.9) * 26];
   const pts = [[0,0,1],[1,0,1],[1,1,1],[0,1,1],[0,0,2],[1,0,2],[1,1,2],[0,1,2]].map((p) => box(...p));
   el.innerHTML = '<div class="canvas">' + svg(480, 230, 'Three axes from your eye: x to the right, y up, z forward',
     arrow(o, [o[0] + 110, o[1] + 22], 's-x') + text([o[0] + 118, o[1] + 34], 'x: right', 'x bold') +
@@ -143,7 +143,7 @@ FIGURES.spin = (el) => {
   const eye = [120, 125], far = 72;
   player(el, 'fig-spin', 'Angle', 7, (t) => {
     const a = t * Math.PI * 2;
-    const base = (body) => svg(240, 240, 'Seen from above', body + topCamera(...eye) + text([eye[0], eye[1] + 30], 'you, at (0, 0, 0)', '', 'middle'));
+    const base = (body) => svg(240, 240, 'Seen from above', body + topCamera(...eye) + text([eye[0], eye[1] + 30], 'you', '', 'middle'));
     wrong.innerHTML = base(`<circle cx="${eye[0]}" cy="${eye[1]}" r="${far}" class="orbit"/>` + topCrate(eye[0] + far * Math.sin(a), eye[1] - far * Math.cos(a), 19, a, 'f-pink'));
     right.innerHTML = base(topCrate(eye[0], eye[1] - far, 19, a, 'f-wood'));
   }, 0.12);
@@ -224,7 +224,7 @@ FIGURES.edge = (el) => {
       Array.from({ length: 10 }, (_, i) => line([0, M(0, i - 1)[1]], [480, M(0, i - 1)[1]], 's-faint')).join('') +
       arrow(M(0, 0), M(...b), 's-ink') + dot(M(...b), 9, 'f-ink') + label([M(0, 0)[0], M(0, 0)[1] + 20], 'a') + label([M(...b)[0] - 18, M(...b)[1] + 5], 'b') +
       line(M(0, 0), M(...p), 's-pink dash') + dot(M(...p), 9, 'f-pink') + label([M(...p)[0] + 18, M(...p)[1] + 5], 'p') +
-      text([14, 248], 'green side: right of the edge', 'y bold'));
+      text([466, 248], 'green: right of the edge', 'y bold', 'end'));
     el.children[1].innerHTML = `a = (0, 0), b = (${$n(b[0])}, ${$n(b[1])}), p = (${$n(p[0])}, ${$n(p[1])})<br>${$n(b[1])} \u00d7 ${$n(p[0])} \u2212 ${$n(b[0])} \u00d7 ${$n(p[1])} = <b class="${tone}">${$n(v)}</b>`;
   };
   draw();
@@ -291,14 +291,15 @@ FIGURES.fill = (el) => {
 FIGURES.normal = (el) => {
   // A tile lying on a floor grid, seen from slightly above, with the arrow standing on it.
   const P = (x, z, y = 0) => [240 + x * 44 + z * 24, 178 - z * 26 - y * 44];
-  const a = [-2, -1], b = [-1.7, 1.7], c = [2.4, -0.6], m = [-0.1, -0.05];
+  const a = [-2, -1], b = [-1.7, 1.7], c = [2.4, -0.6], m = a;
   const grid = Array.from({ length: 9 }, (_, i) => line(P(i - 4, -2), P(i - 4, 2.4), 's-faint')).join('') + Array.from({ length: 5 }, (_, i) => line(P(-4, i - 2), P(4, i - 2), 's-faint')).join('');
   const mark = (dx, dz) => `<polyline points="${[P(m[0] + dx, m[1] + dz), P(m[0] + dx, m[1] + dz, 0.4), P(m[0], m[1], 0.4)].map((p) => p.join()).join(' ')}" class="corner"/>`;
+  const step = (q) => { const d = [q[0] - a[0], q[1] - a[1]], n = Math.hypot(...d) / 0.5; return [d[0] / n, d[1] / n]; };
   const put = (p, dx, dy, s, cls = '', anchor = 'start') => text([p[0] + dx, p[1] + dy], s, cls, anchor);
   el.innerHTML = '<div class="canvas">' + svg(480, 240, 'A triangle lying flat like a floor tile, with the normal standing straight up on it',
     grid + poly([P(...a), P(...b), P(...c)], 'f-wood') + arrow(P(...a), P(...b), 's-ink') + arrow(P(...a), P(...c), 's-ink') +
-    mark(0.42, 0) + mark(-0.2, -0.5) + arrow(P(...m), P(...m, 3.3), 's-pink') +
-    put(P(...a), -10, 10, 'a', 'bold', 'end') + put(P(...b), -6, -8, 'b', 'bold', 'end') + put(P(...c), 10, 6, 'c', 'bold') +
+    mark(...step(b)) + mark(...step(c)) + arrow(P(...m), P(...m, 3.3), 's-pink') +
+    put(P(...a), -10, 10, 'a', 'bold', 'end') + put(P(...b), 4, -10, 'b', 'bold') + put(P(...c), 10, 6, 'c', 'bold') +
     put(P(...m, 3.3), 14, 10, 'normal', 'pink bold')) + '</div>';
 };
 
@@ -370,7 +371,7 @@ FIGURES.depth = (el) => {
 FIGURES.uv = (el) => {
   const T = [[0.08, 0.1], [0.3, 0.92], [0.92, 0.35]]; // u, v of a, b, c
   const S = [[45, 190], [70, 30], [215, 130]]; // the same corners on screen
-  let w = [0.3, 0.4, 0.3];
+  let w = [0.12, 0.68, 0.2];
   el.innerHTML = '<div class="pair"><div><h4>Triangle on screen (drag)</h4><div class="canvas"></div></div><div><h4>Texture image</h4><div class="canvas"></div></div></div><p class="readout"></p>';
   const [left, right] = el.querySelectorAll('.canvas');
   const mix = (pts) => [0, 1].map((i) => w[0] * pts[0][i] + w[1] * pts[1][i] + w[2] * pts[2][i]);
@@ -395,7 +396,7 @@ FIGURES.uv = (el) => {
 };
 
 FIGURES.halfway = (el) => {
-  const eye = [45, 60], unit = 48, floor = 190;
+  const eye = [150, 60], unit = 38, floor = 190;
   const X = (z) => eye[0] + z * unit;
   // Floor from z = 1.5 to 8, eye 2.7 units up. Halfway between the two rays on the window:
   const drop = (floor - eye[1]) / unit;
@@ -410,6 +411,7 @@ FIGURES.halfway = (el) => {
     dot([X(win), y(1.5)], 5) + dot([X(win), y(8)], 5) + dot([X(win), midY], 6, 'f-pink') +
     dot(eye, 8) + text([eye[0] - 8, eye[1] - 14], 'eye', '', 'middle') +
     text([X(1.5), floor + 24], 'near edge', '', 'middle') + text([X(8), floor + 24], 'far edge', '', 'middle') +
-    dot([X(z), floor], 7, 'f-pink') + text([X(z) + 4, floor - 14], 'halfway on the window', 'pink bold') +
+    dot([X(z), floor], 7, 'f-pink') + text([X(z) + 12, floor - 14], 'where it lands', 'pink bold') +
+    line([128, midY], [X(win) - 8, midY], 's-pink') + text([122, midY - 3], 'halfway on', 'pink bold', 'end') + text([122, midY + 14], 'the window', 'pink bold', 'end') +
     dot([X(4.75), floor], 6, 'f-ink') + text([X(4.75) + 8, floor + 24], 'halfway on the floor', '', 'middle')) + '</div>';
 };

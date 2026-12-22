@@ -111,7 +111,7 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .checks { list-style: none; margin: 0 0 10px; padding: 0 }
 .checks li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding: 2px 0; font-size: 15px; line-height: 1.4 }
 .checks .ok b { color: #6fd388 } .checks .no b { color: #ffb08a }
-.checks em { display: block; font-style: normal; color: #d3c9e8; font-size: 15px }
+.checks small { font-size: 14px; color: #b8adcf } .checks em { display: block; font-style: normal; color: #d3c9e8; font-size: 15px }
 .won { background: #1f5a34; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px } .won p { margin: 0; flex: 1 1 260px; line-height: 1.45 }
 .logs { background: var(--deeper); padding: 10px 14px; border-radius: 6px }
 

@@ -249,7 +249,7 @@ if (insideTriangle(p, a, b, c) &amp;&amp; isClosest(x, y, depth, depthBuffer)) {
           const first = checks.find((k) => !k.ok); // one problem at a time
           if (ok) { mine.passed = code; save(); drawNav(c.id); }
           result.innerHTML = `
-<ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : checks.map((k) => `<li class="${k.ok ? 'ok' : 'no'}"><b>${k.ok ? 'Pass' : 'Not yet'}</b><span>${escapeHtml(k.label)}${k === first ? `<em>${escapeHtml(k.detail)}</em>` : ''}</span></li>`).join('')}</ul>
+<ul class="checks">${ok ? `<li class="ok"><b>Pass</b><span>All ${checks.length} checks</span></li>` : `<li class="no"><b>Not yet</b><span>${escapeHtml(first.label)}<em>${escapeHtml(first.detail)}</em><small>${checks.filter((k) => k.ok).length} of ${checks.length} checks pass</small></span></li>`}</ul>
 ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.id : 'finish'}">${next ? `Next: ${next.title}` : 'See what you built'}</a></div>` : ''}${printLogs()}`;
           showResult();
         },

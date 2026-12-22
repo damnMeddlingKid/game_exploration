@@ -45,6 +45,7 @@ function runtimeTail() {
   const depthBuffer = new Float64Array(WIDTH * HEIGHT);
   const models = {};
   let crateTexture = null;
+  let painted = 0; // pixels filled so far
 
   // ---------- models ----------
 
@@ -169,6 +170,7 @@ function runtimeTail() {
           }
         }
         setPixel(x, y, r * light, g * light, bl * light);
+        painted++;
       }
     }
   }
@@ -184,6 +186,7 @@ function runtimeTail() {
     if (chapter <= 4) return drawWire(view, model.edges, object.color, true);
 
     const screen = view.map((p) => (p.z > NEAR ? toPixel(p) : null));
+    const before = painted;
     model.triangles.forEach(([i, j, k], n) => {
       const a = screen[i], b = screen[j], c = screen[k];
       if (!a || !b || !c) return;
@@ -197,7 +200,8 @@ function runtimeTail() {
       const texture = chapter >= 8 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
       fillTriangle(a, b, c, color, model.uvs && model.uvs[n], texture, light, chapter);
     });
-    if (chapter === 5) drawWire(view, model.edges, [140, 126, 172], false);
+    // Outlines show where a crate is until the reader's code fills it.
+    if (chapter === 5 && painted === before) drawWire(view, model.edges, [140, 126, 172], false);
   }
 
   // ---------- scenes, one or more per chapter ----------
@@ -288,7 +292,7 @@ function runtimeTail() {
     2: () => [
       expect('A point straight ahead lands in the center', 'project', project, [{ x: 0, y: 0, z: 5 }], { x: 0, y: 0 }),
       expect('The point (1, 2, 4) lands at (75, 150)', 'project', project, [{ x: 1, y: 2, z: 4 }], { x: 75, y: 150 },
-        [[{ x: 0.25, y: 0.5 }, 'The division is right. Now multiply by ZOOM.'], [{ x: 300, y: 600 }, 'Now divide by point.z too.'], [{ x: 1200, y: 2400 }, 'Divide by z instead of multiplying.']]),
+        [[{ x: 0.25, y: 0.5 }, 'The division is right. Now multiply by ZOOM.'], [{ x: 1 / 1200, y: 2 / 1200 }, 'Far too small. Divide by z first and then multiply by ZOOM: (x / z) * ZOOM.'], [{ x: 300, y: 600 }, 'Now divide by point.z too.'], [{ x: 1200, y: 2400 }, 'Divide by z instead of multiplying.']]),
       expect('Twice as far away is half as big: (1, 2, 8) lands at (37.5, 75)', 'project', project, [{ x: 1, y: 2, z: 8 }], { x: 37.5, y: 75 }),
     ],
     3: () => {
@@ -332,12 +336,14 @@ function runtimeTail() {
     6: () => {
       const front = [{ x: 0, y: 0, z: 5 }, { x: 0, y: 2, z: 5 }, { x: 2, y: 0, z: 5 }];
       const s = Math.SQRT1_2;
+      const points = 'b and c are points, not arrows. Make the arrows first with subtract.';
       const list = [
         expect('faceNormal: a wall facing you points straight at you', 'faceNormal', faceNormal, front, { x: 0, y: 0, z: -1 },
-          [[{ x: 0, y: 0, z: 1 }, 'It points into the wall. Check that you wrote subtract(b, a) and subtract(c, a), and that the arrow to b comes first in cross.'], [{ x: 0, y: 0, z: -4 }, 'Right direction, but 4 long. Pass it through normalize.']]),
+          [[{ x: 0, y: 0, z: 1 }, 'It points into the wall. Check that you wrote subtract(b, a) and subtract(c, a), and that the arrow to b comes first in cross.'], [{ x: 0, y: 0, z: -4 }, 'Right direction, but 4 long. Pass it through normalize.'],
+            [cross(front[1], front[2]), points], [normalize(cross(front[1], front[2])), points]]),
         expect('faceNormal: a floor points straight up', 'faceNormal', faceNormal, [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 2 }, { x: 2, y: 0, z: 0 }], { x: 0, y: 1, z: 0 }),
         value('brightness: facing the light gives 1', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }], (g) => close(g, 1), '1', 'The formula is 0.2 + 0.8 * facing.'),
-        value('brightness: half turned away (60 degrees) gives 0.6', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }], (g) => close(g, 0.6), '0.6'),
+        value('brightness: tilted so that facing is 0.5 gives 0.6', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }], (g) => close(g, 0.6), '0.6'),
         value('brightness: facing away gives 0.2, never less', 'brightness', brightness, [{ x: 0, y: 1, z: 0 }, { x: 0, y: -1, z: 0 }], (g) => close(g, 0.2), '0.2', 'Use Math.max(0, ...) so facing never goes below 0.'),
         value('brightness: x, y and z all count', 'brightness', brightness, [{ x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }], (g) => close(g, 0.2 + 0.8 * s), num(0.2 + 0.8 * s)),
       ];
@@ -348,9 +354,13 @@ function runtimeTail() {
       const call = (x, y, d) => isClosest(x, y, d, buffer);
       const i = 20 * WIDTH + 10;
       const out = [];
+      // With 1 saved everywhere, only a flipped < lets a depth of 5 through.
+      const flipped = typeof isClosest === 'function' && isClosest(10, 20, 5, new Float64Array(WIDTH * HEIGHT).fill(1)) === true;
+      const firstAdvice = flipped ? 'The slot starts at Infinity and 5 is smaller, which means nearer. Check your < sign.'
+        : 'The slot starts at Infinity, so 5 is nearer. depthBuffer is one long list, so read it with depthBuffer[y * WIDTH + x].';
       let early;
-      out.push(value('The first thing drawn on a pixel always wins', 'isClosest', (...a) => (early = call(...a)), [10, 20, 5], (g) => g === true, 'true', 'The slot starts at Infinity and 5 is smaller, which means nearer. Check your < sign.'));
-      out.push({ label: 'Its depth is written into depthBuffer', ok: buffer[i] === 5, detail: early === false ? 'You returned false for the first thing drawn. Smaller depth means nearer, so check your < sign.' : buffer.indexOf(5) >= 0 ? `The 5 went into slot ${buffer.indexOf(5)} instead of ${i}. The slot is y * WIDTH + x.` : 'Nothing was saved. Set depthBuffer[index] = depth.' });
+      out.push(value('The first thing drawn on a pixel always wins', 'isClosest', (...a) => (early = call(...a)), [10, 20, 5], (g) => g === true, 'true', firstAdvice));
+      out.push({ label: 'Its depth is written into depthBuffer', ok: buffer[i] === 5, detail: early === false ? firstAdvice : buffer.indexOf(5) >= 0 ? `The 5 went into slot ${buffer.indexOf(5)} instead of ${i}. The slot is y * WIDTH + x.` : 'Nothing was saved. Set depthBuffer[index] = depth.' });
       out.push(value('Something farther away loses', 'isClosest', call, [10, 20, 8], (g) => g === false, 'false', 'Compare depth with the number already in the buffer.'));
       out.push({ label: 'Losing leaves the saved depth alone', ok: buffer[i] === 5, detail: `The slot should still hold 5 but holds ${num(buffer[i])}. Only save when the new depth is smaller.` });
       out.push(value('Something nearer wins', 'isClosest', call, [10, 20, 2], (g) => g === true, 'true', 'Smaller depth means nearer.'));
@@ -366,7 +376,7 @@ function runtimeTail() {
           [[{ u: 0.075, v: 0.175 }, 'Almost. Now divide u and v by total.']]),
         expect('Part 1: the corners blend by weight', 'pixelUV', pixelUV, [w, ...flat], { u: 0.25, v: 0.5 }),
         expect('Part 2: far corners count for less', 'pixelUV', pixelUV, [w, ...deep], { u: 0.1, v: 0.2 },
-          [[{ u: 0.25, v: 0.5 }, 'This is the plain blend from part 1, which ignores z. Expected until you do part 2.'], [{ u: 0.03125, v: 0.0625 }, 'Almost. Now divide u and v by total.']]),
+          [[{ u: 0.25, v: 0.5 }, 'Part 1 is done! The floor bends because z is still ignored. Go on to part 2.'], [{ u: 0.03125, v: 0.0625 }, 'Almost. Now divide u and v by total.']]),
       ];
     },
   };

@@ -255,7 +255,7 @@ function runtimeTail() {
     crates: threeCrates,
     crate: (t) => [{ model: 'crate', position: at(0, -0.2, 4.4), angle: t * 0.6, color: WOOD, texture: 'crate' }],
     normals: (t) => [{ model: 'crate', position: at(0, -1.5, 6.2), angle: 0.7 + t * 0.4, color: WOOD, arrows: true }],
-    monkey: (t) => [{ model: 'monkey', position: at(0, 0, 3.6), angle: Math.sin(t * 0.6) * 0.9, color: [226, 190, 160] }],
+    monkey: (t) => [{ model: 'monkey', position: at(0, 0, 3.6), angle: Math.sin(t * 0.6) * 0.6, color: [226, 190, 160] }],
     // The near crate is listed first, so without a depth buffer the far one covers it.
     overlap: (t) => [
       { model: 'crate', position: at(-0.6, -0.3, 4.6), angle: 0.5 + t * 0.5, color: PINK, texture: 'crate' },

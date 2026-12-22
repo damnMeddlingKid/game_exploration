@@ -147,7 +147,7 @@ FIGURES.spin = (el) => {
     wrong.innerHTML = base(`<circle cx="${eye[0]}" cy="${eye[1]}" r="${far}" class="orbit"/>` + topCrate(eye[0] + far * Math.sin(a), eye[1] - far * Math.cos(a), 19, a, 'f-pink'));
     right.innerHTML = base(`<g opacity=".4">${topCrate(...eye, 19, a, 'f-wood')}</g>` + line([eye[0], eye[1] - 24], [eye[0], eye[1] - far + 28], 's-ink dash') + topCrate(eye[0], eye[1] - far, 19, a, 'f-wood') +
       text([eye[0] + 34, eye[1] + 5], '1. spin here') + text([eye[0] + 34, eye[1] - far + 5], '2. move there'),
-      dot(eye, 4) + text([eye[0], eye[1] + 44], 'you, at (0, 0, 0)', '', 'middle'));
+      dot(eye, 4) + text([eye[0], eye[1] + 44], '(0, 0, 0)', '', 'middle'));
   }, 0.12);
 };
 
@@ -262,10 +262,10 @@ FIGURES.turn = (el) => {
     const l1 = away([-out, 0]), l2 = away([0, out]);
     el.firstChild.innerHTML = svg(480, 240, 'An arrow and its two parts, turning a quarter turn clockwise',
       Array.from({ length: 16 }, (_, i) => line([O[0] + (i - 5) * U, 0], [O[0] + (i - 5) * U, 240], 's-faint')).join('') + Array.from({ length: 8 }, (_, i) => line([0, O[1] + (i - 4) * U], [480, O[1] + (i - 4) * U], 's-faint')).join('') +
-      line(a, c, 's-y fat') + line(c, b, 's-x fat') + arrow(a, b, k === 1 ? 's-sun' : 's-ink') + dot(a, 5) +
+      (k > 0 ? `<g opacity=".35">${arrow(O, [O[0] + 2 * U, O[1] - 4 * U])}</g>` : '') + line(a, c, 's-y fat') + line(c, b, 's-x fat') + arrow(a, b, k === 1 ? 's-sun' : 's-ink') + dot(a, 5) +
       text(mid(a, c, ...l1), '4', 'y bold', 'middle') + text(mid(c, b, ...l2), '2', 'x bold', 'middle') +
       (k === 0 ? text([b[0] + 12, b[1] + 6], '2 right, 4 up', 'bold') : k === 1 ? text([b[0] + 12, b[1] + 6], '4 right, 2 down', 'bold') : ''));
-  }, 0.8);
+  }, 0.7);
 };
 
 FIGURES.inside = (el) => {
@@ -366,7 +366,7 @@ FIGURES.depth = (el) => {
   const note = el.querySelector('.readout');
   const button = el.querySelector('button');
   const box = el.querySelector('input');
-  let step = 1;
+  let step = 2;
   const draw = () => {
     const color = {}, depth = {};
     let lost = 0;

@@ -294,6 +294,8 @@ ${ok ? `<div class="won"><p>${c.done}</p><a class="button" href="#${next ? next.
     get('pause').onclick = (e) => { state.paused = !state.paused; e.target.textContent = state.paused ? 'Play' : 'Pause'; };
     for (const b of main.querySelectorAll('[data-scene]')) b.onclick = () => showScene(b.dataset.scene);
     function showScene(id) {
+      // The monkey looks at you at t = 0, so restart the clock when it appears.
+      if (id === 'monkey' && state.scene !== id && !calm) state.t = 0;
       state.scene = id;
       for (const o of main.querySelectorAll('[data-scene]')) o.setAttribute('aria-pressed', o.dataset.scene === id);
     }

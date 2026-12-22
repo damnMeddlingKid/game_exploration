@@ -211,7 +211,7 @@ const side = (a, b, p) => (b[1] - a[1]) * (p[0] - a[0]) - (b[0] - a[0]) * (p[1] 
 function scoreFigure(el, turned) {
   const U = 28, O = [240, 132];
   const M = ([x, y]) => [O[0] + x * U, O[1] - y * U];
-  const at = { p: [5, 1], b: [2, 4] };
+  const at = { p: turned ? [5, 1] : [5, -1], b: [2, 4] };
   el.innerHTML = '<div class="canvas clip"></div><p class="readout"></p>';
   const holder = el.firstChild;
   const label = (q, dx, dy, s, cls = '') => text([M(q)[0] + dx, M(q)[1] + dy], s, 'bold ' + cls, 'middle');
@@ -281,7 +281,7 @@ FIGURES.inside = (el) => {
     holder.innerHTML = svg(480, 270, 'A triangle with a draggable point tested against all three edges',
       poly([A, B, C], all ? 'f-pinksoft' : 'f-soft') + e(A, B, r[0]) + e(B, C, r[1]) + e(C, A, r[2]) +
       text([A[0] - 8, A[1] - 8], 'a', 'bold', 'end') + text([B[0] + 10, B[1] + 5], 'b', 'bold') + text([C[0] - 8, C[1] + 18], 'c', 'bold', 'end') +
-      dot(p, 9, 'f-pink'));
+      dot(p, 9, 'f-pink') + text([p[0] + 16, p[1] + 5], 'p', 'bold'));
     const word = (ok) => `<b class="${ok ? 'y' : 'x'}">${ok ? 'right' : 'left'}</b>`;
     el.children[1].innerHTML = `a\u2192b: ${word(r[0])} &nbsp; b\u2192c: ${word(r[1])} &nbsp; c\u2192a: ${word(r[2])} &nbsp; so p is <b>${all ? 'inside' : 'outside'}</b>`;
   };
@@ -439,7 +439,7 @@ FIGURES.halfway = (el) => {
     dot(eye, 8) + text([eye[0] - 8, eye[1] - 14], 'eye', '', 'middle') +
     text([X(2), floor + 24], 'near edge', '', 'middle') + text([X(10) - 8, floor + 24], 'far edge', '', 'middle') +
     text([X(2), floor + 42], 'z = 2', 'z bold', 'middle') + text([X(10) - 8, floor + 42], 'z = 10', 'z bold', 'middle') +
-    dot([X(z), floor], 7, 'f-pink') + text([X(z) + 12, floor - 14], 'lands here, 17% of the way', 'pink bold') +
+    dot([X(z), floor], 7, 'f-pink') + text([X(z) + 12, floor - 14], '17% along', 'pink bold') +
     line([108, midY], [X(win) - 8, midY], 's-pink') + text([102, midY - 3], 'halfway on', 'pink bold', 'end') + text([102, midY + 14], 'the window', 'pink bold', 'end') +
     dot([X(6), floor], 6, 'f-ink') + text([X(6), floor + 24], 'halfway on the floor', '', 'middle')) + '</div>';
 };

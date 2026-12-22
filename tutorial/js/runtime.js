@@ -292,6 +292,16 @@ function runtimeTail() {
     drawDot(a, 255, 205, 120, 7);
   }
 
+  // A small sun in the corner the light comes from.
+  function drawSun() {
+    const c = { x: WIDTH - 44, y: HEIGHT - 44 };
+    drawDot(c, 240, 185, 58, 11);
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
+      for (const d of [0, 1]) drawLine({ x: c.x + x * 17 + d, y: c.y + y * 17 }, { x: c.x + x * 25 + d, y: c.y + y * 25 }, 240, 185, 58);
+    }
+  }
+
   function render({ chapter, scene, t, camera, distance }) {
     clear();
     if (chapter === 1) {
@@ -306,6 +316,7 @@ function runtimeTail() {
     }
     if (chapter === 5) return paintSides(scene, t);
     for (const object of SCENES[scene](t)) drawObject(object, camera, chapter);
+    if (chapter === 7) drawSun();
   }
 
   // ---------- checks ----------
@@ -316,11 +327,12 @@ function runtimeTail() {
   const show = (o) => (o && typeof o === 'object' ? `{ ${Object.keys(o).map((k) => `${k}: ${num(o[k])}`).join(', ')} }` : num(o));
 
   // Compare one call with the right answer. `mistakes` maps a likely wrong answer to advice.
+  // Its optional third item says where a two-part exercise stands: 'next' (part 2 not started) or 'part 2'.
   function expect(label, name, fn, args, want, mistakes = []) {
     const got = ask(name, fn, Object.keys(want), ...args);
     if (same(got, want)) return { label, ok: true };
     const known = mistakes.find(([wrong]) => same(got, wrong));
-    return { label, ok: false, detail: `Expected ${show(want)} but got ${show(got)}.${known ? ' ' + known[1] : ''}` };
+    return { label, ok: false, detail: `Expected ${show(want)} but got ${show(got)}.${known ? ' ' + known[1] : ''}`, state: known && known[2] };
   }
 
   function value(label, name, fn, args, test, want, advice = '') {
@@ -409,7 +421,7 @@ function runtimeTail() {
         test('Facing the light gives 1', up, up, 1, formula),
         test('A slope that scores 0.5 gives 0.6', up, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }, 0.6, 'Work out facing with the three multiplications. ' + formula),
         test('Facing away gives 0.2, never less', up, { x: 0, y: -1, z: 0 }, 0.2, 'Use Math.max(0, facing) so the score never goes below 0.'),
-        test('x, y and z all count', { x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }, 0.2 + 0.8 * s, 'Check that x, y and z are each multiplied and added.'),
+        test('x, y and z all count', { x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }, 0.2 + 0.8 * s, 'z is missing. If you called dot from chapter 5, it only uses x and y. Write out all three parts here.'),
       ];
     },
     8: () => {
@@ -436,10 +448,10 @@ function runtimeTail() {
       const deep = [{ u: 0, v: 0, z: 2 }, { u: 0, v: 1, z: 8 }, { u: 1, v: 1, z: 8 }];
       return [
         expect('On corner a, you get exactly a\'s u and v', 'pixelUV', pixelUV, [{ a: 1, b: 0, c: 0 }, { u: 0.3, v: 0.7, z: 4 }, flat[1], flat[2]], { u: 0.3, v: 0.7 },
-          [[{ u: 0.075, v: 0.175 }, 'Almost. Now divide u and v by total.']]),
+          [[{ u: 0.075, v: 0.175 }, 'Almost. Now divide u and v by total.', 'part 2']]),
         expect('The corners blend by weight', 'pixelUV', pixelUV, [w, ...flat], { u: 0.25, v: 0.5 }),
         expect('Far corners count for less', 'pixelUV', pixelUV, [w, ...deep], { u: 0.1, v: 0.2 },
-          [[{ u: 0.25, v: 0.5 }, 'The floor bends because z is still ignored.'], [{ u: 0.03125, v: 0.0625 }, 'Almost. Now divide u and v by total.']]),
+          [[{ u: 0.25, v: 0.5 }, 'The floor bends because z is still ignored.', 'next'], [{ u: 0.03125, v: 0.0625 }, 'Almost. Now divide u and v by total.']]),
       ];
     },
   };

@@ -169,9 +169,9 @@ ${fig('cameraLie', 'Drive the camera until the pink crate is <span>1 to your rig
     lesson: `
 <p>Now we make things solid. Look at the picture on the right: three lines, and what is on the right of all three is a triangle. So we need code that knows <strong>left from right</strong>.</p>
 <h2>First: ahead or behind?</h2>
-<p>That's easier, so we start there. You stand at <b>a</b> and look toward <b>b</b>. Every square has a score for how far ahead of you it is.</p>
+<p>That's easier, and one small turn makes it left or right. You stand at <b>a</b> and look toward <b>b</b>. Every square has a score for how far ahead of you it is.</p>
 ${fig('field', 'Drag p around, and find three squares with a 0: not ahead, and not behind.')}
-<p>Where does the score come from? Watch the bars. The ${X('x')} bar asks: do both arrows go the same way, left or right? If they do, it's a plus. If not, it's a minus. The ${Y('y')} bar asks the same about up and down. Add the bars, and the longer one wins.</p>
+<p>Where does the score come from? Watch the bars. The first multiplies how far the two arrows go ${X('sideways')}, and the second how far they go ${Y('up')}. If the arrows go the same way, that gives a plus. If they go opposite ways, it gives a minus. Add the two bars, and you have the score.</p>
 <p>This score is called the <strong>dot product</strong>.</p>
 <h2>Your turn, part 1</h2>
 <p>Write <code>dot</code>. It gets two arrows, each an <code>{ x, y }</code> object, and returns their score.</p>
@@ -220,12 +220,11 @@ function edge(a, b, p) {
 ${fig('byhand', 'Paint every pixel that has its middle inside.')}
 <p>So we need one question that a loop can ask every pixel: <em>are you inside?</em> You already have the tool for it: your <code>edge</code>, three times.</p>
 ${fig('cuts', 'Walk from a to b to c and back. Press the three cuts, and everything on your left falls off.')}
-<p>We always list a triangle's corners clockwise. So if you walk from a to b to c and back to a, the inside is on your right the whole way. From behind it's on your left, so backs are never painted.</p>
+<p>We always list a triangle's corners clockwise, seen from the front. From behind they run the other way around, so backs are never painted.</p>
 <h2>Your turn</h2>
 <p><code>insideTriangle</code> gets three corners and a point. Ask your <code>edge</code> about all three sides: a to b, b to c, and c to a. Return <code>true</code> if every answer is 0 or more. Get one triangle right, and all the crates turn solid.</p>`,
     starter: `function insideTriangle(a, b, c, p) {
-  // TODO: return true when edge gives
-  // 0 or more for all three sides.
+  // TODO: is p inside?
   return false;
 }`,
     hints: [

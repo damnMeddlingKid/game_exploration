@@ -259,7 +259,7 @@ FIGURES.steer = (el) => {
   const gone = (p) => { for (let k = 0; k < (finished() ? 3 : level); k++) { const [x, y] = line(k); if (score([y, -x], corners[k], p) < 0) return k + 1; } return 0; };
 
   const toy = makeToy(el, 480, 296, 'Numbered squares around one side of a crate, a line along its edge, and a yellow arrow that decides which squares are green', (g, dt) => {
-    close = glide(close, finished() ? 1 : 0, dt, 3);
+    close = glide(close, finished() ? 1 : 0, dt, 1.4);
     const s = corners[level], b = line(), n = turned(b), last = finished();
     g.font = `700 ${Math.max(12, 10 / toy.k)}px 'Atkinson Hyperlegible Next', system-ui`; g.textAlign = 'center';
     for (let i = -6; i <= 9; i++) for (let j = -2; j <= 8; j++) {
@@ -294,7 +294,7 @@ FIGURES.steer = (el) => {
   const show = () => {
     const [x, y] = line();
     const became = [[[0, y], [y, 0], 'y'], [[x, 0], [0, -x], 'x']].filter(([p]) => p[0] || p[1]).map(([p, q, c]) => `<b class="${c}">${way(p)}</b> became <b class="${c}">${way(q)}</b>`).join(', ');
-    if (finished()) el.parentNode.querySelector('figcaption').textContent = 'Do that for all three sides, and only the triangle is left.';
+    if (finished()) el.parentNode.querySelector('figcaption').textContent = 'The third side works the same way, and then only the triangle is left.';
     note.innerHTML = finished() ? `${became}.` : solved ? `A quarter turn: ${became}.` : `You walk from ${names[level]} to ${names[(level + 1) % 3]}.`;
     toy.wake();
   };
@@ -493,16 +493,16 @@ FIGURES.cuts = (el) => {
     const cuts = cut.filter(Boolean).length;
     say(whole ? 'All 12 triangles ask every pixel. Turn the crate: the ones that show their back never get a yes.'
       : cuts < 3 ? ['Something is hiding behind these pixels.', 'Two more sides.', 'One more.'][cuts]
-        : count ? `<b>${count}</b> pixel${count > 1 ? 's are' : ' is'} on the right of all three.${paint.hidden ? ' Can you turn the crate so that none are left?' : ''}`
+        : count ? `<b>${count}</b> pixel${count > 1 ? 's are' : ' is'} on the right of all three.${paint.style.visibility ? ' Can you turn the crate until every pixel is gone?' : ''}`
           : rightOf(...Q) ? 'Your code paints nothing here.' : 'Nothing! From behind, a to b to c runs the other way around, so no pixel is on the right of all three.');
-    if (!whole && cuts === 3 && !count) paint.hidden = false;
+    if (!whole && cuts === 3 && !count) paint.style.visibility = ''; // it had its place already, so the slider doesn't move
     return moving || falling.length > 0;
   });
   const note = html(el, '<p class="readout tall"></p>');
   let said = '';
   const say = (s) => { if (s !== said) note.innerHTML = said = s; };
   const row = html(el, `<div class="controls">${[0, 1, 2].map((k) => `<button type="button" class="small" aria-pressed="false">Cut ${names[k]} \u2192 ${names[(k + 1) % 3]}</button>`).join('')}</div>`);
-  const slide = html(el, `<div class="controls">${slider('toy-turn', 'Turn the crate', 0, 360, 1, 43)}<button type="button" class="small" hidden>Paint all 12 triangles</button></div>`);
+  const slide = html(el, `<div class="controls">${slider('toy-turn', 'Turn the crate', 0, 360, 1, 43)}<button type="button" class="small" style="visibility: hidden">Paint all 12 triangles</button></div>`);
   const input = slide.querySelector('input'), paint = slide.querySelector('button');
   const mine = askYours(el, 'insideTriangle', () => {
     owners = null;

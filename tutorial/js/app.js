@@ -443,8 +443,9 @@
           const half = c.parts && (checks.indexOf(first) >= c.parts.first || first.state === 'part 2');
           if (half && part === 1) {
             part = 2;
+            get('help').innerHTML = ''; // those hints were about part 1
             work.classList.add('cheer'); // time to enjoy part 1, without rings
-            setTimeout(() => { work.classList.remove('cheer'); if (work.isConnected && !playing()) showScene(view.part2); }, CALM ? 0 : n === 9 ? 4500 : 2200);
+            setTimeout(() => { work.classList.remove('cheer'); if (work.isConnected && !playing()) showScene(view.part2); }, CALM ? 0 : 4000);
           }
           // Part 2 still holds the starter code, so don't call it wrong yet.
           const waiting = half && (first.state === 'next' || (c.parts.second && bare(code).includes(bare(c.parts.second))));

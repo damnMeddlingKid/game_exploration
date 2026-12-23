@@ -390,7 +390,7 @@ function runtimeTail() {
   const scoreColor = (v) => (v > 0 ? [38, 92 + Math.min(70, v * 2.2), 72] : v < 0 ? [104 + Math.min(76, -v * 2.2), 44, 60] : v === 0 ? [172, 132, 58] : [70, 62, 92]);
 
   // 3 by 5 dots for each, one row after the other.
-  const DIGITS = { 0: '75557', 1: '26227', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717', '-': '00700', '?': '71302', a: '06357', b: '44656', c: '03443' };
+  const DIGITS = { 0: '25552', 1: '26227', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717', '-': '00700', '?': '71302', a: '06357', b: '44656', c: '03443' };
   const digits = (v) => (Number.isFinite(v) ? String(Math.round(v)) : '?');
   function drawText(text, middle, r, g, b) {
     const k = text.length > 3 ? 1.5 : 2.5;
@@ -779,6 +779,7 @@ function runtimeTail() {
     const got = fn(...args);
     if (got === undefined) throw new Error(`${name} didn't return anything. Is there a return at the end?`);
     if (test(got)) return { label, ok: true };
+    if (got && typeof got === 'object') advice = `${name} should return one answer, not an object with several.`;
     if (Number.isNaN(got)) advice = 'You can\'t multiply two whole objects. Multiply their parts: x by x, y by y, and so on.';
     return { label, ok: false, detail: `Expected ${want} but got ${show(got)}.`, advice };
   }
@@ -829,7 +830,7 @@ function runtimeTail() {
         [[{ x: 1, y: 2, z: 2 }, 'x and z are right. Do the same for y.'], [{ x: 1, y: 1, z: 5 }, 'x and y are right. Do the same for z.'], [{ x: 1, y: 2, z: 5 }, 'x is right. Do the same for y and z.']]),
     ],
     5: () => {
-      const parts = 'Multiply x by x and y by y, then add the two.';
+      const parts = 'Look at the bars again. Each one multiplies two numbers, and the score is both bars together.';
       const score = (label, p, q, want) => value(label, 'dot', dot, [p, q], (g) => close(g, want), num(want), parts);
       // Name the slip behind a wrong side: no turn, a turn to the left, or p used instead of the arrow to p.
       const side = (label, a, b, p) => {
@@ -839,7 +840,7 @@ function runtimeTail() {
         const got = typeof edge === 'function' ? edge(a, b, p) : 0;
         const slip = got === 0 ? 'It is still returning 0.'
           : close(got, ab.x * ap.x + ab.y * ap.y) ? 'This tells you ahead or behind. Give the arrow to b its quarter turn first.'
-          : close(got, -want) ? 'Left and right are swapped, so one of your two arrows points the wrong way. Is the minus on the right part? And does ap go from a to p, so p minus a?'
+          : close(got, -want) ? 'Left and right are swapped, so one of your two arrows points the wrong way. Is the minus on the correct number? And does ap go from a to p, so p minus a?'
           : close(got, ab.y * ap.x + ab.x * ap.y) ? 'Almost a quarter turn. What went right now goes down, and down is negative.'
           : close(got, ab.y * p.x - ab.x * p.y) ? 'Use the arrow from a to p, not p itself.'
           : 'Check that both arrows start at a: the end minus a.';
@@ -856,7 +857,8 @@ function runtimeTail() {
     },
     6: () => {
       const a = { x: 0, y: 0 }, b = { x: 0, y: 10 }, c = { x: 10, y: 0 };
-      const agree = 'All three edges have to agree. Give each one its own >= 0, and join them with &&.';
+      const yes = typeof insideTriangle === 'function' && [[3, 3], [8, 8], [-2, 3], [3, -2]].every(([x, y]) => insideTriangle(a, b, c, { x, y }) === true);
+      const agree = yes ? 'Every pixel gets a yes here. Does each edge ask about p? And are all three joined with &&?' : 'All three edges have to agree. Give each one its own >= 0, and join them with &&.';
       const test = (label, p, want, advice) => value(label, 'insideTriangle', insideTriangle, [a, b, c, p], (g) => g === want, String(want), typeof insideTriangle(a, b, c, { x: 3, y: 3 }) === 'number' ? 'edge returns a number, so check that each one is >= 0.' : advice);
       return [
         test('A point in the middle is inside', { x: 3, y: 3 }, true, 'Go around in order: a to b, b to c, c to a.'),

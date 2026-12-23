@@ -6,8 +6,8 @@
 
 // Everything here is in scope for the reader's code.
 function runtimeHead() {
-  let WIDTH = 480;
-  let HEIGHT = 360;
+  const WIDTH = 480;
+  const HEIGHT = 360;
   const ZOOM = 300;
 
   // Spin a point around the vertical axis through (0, 0, 0).
@@ -49,9 +49,9 @@ function runtimeTail() {
   let crateTexture = null;
   let painted = 0; // pixels filled so far
   let [left, right] = [0, WIDTH]; // triangles are only filled between these columns
-  let was = null; // { spots, k }: right after the code changed, corners are on their way from their old spots (chapters 1 to 4)
-  let fill = 1, turnOf = 0; // chapter 6, right after the pass: how many of the triangles are painted, 0 to 1, and which one we're at
-  let bend = 1; // chapter 9: how much depth the floor has while it snaps straight, from 0 to 1
+  let was = null; // { spots, k }: right after the code changed, corners are on their way from their old spots (chapters 1 to 3)
+  let fill = 1, turnOf = 0; // chapter 5, right after the pass: how many of the triangles are painted, 0 to 1, and which one we're at
+  let bend = 1; // chapter 8: how much depth the floor has while it snaps straight, from 0 to 1
   let placed = []; // every object with its corners, after each of the reader's functions
 
   // The direction a triangle faces. Readers get this ready-made.
@@ -153,12 +153,14 @@ function runtimeTail() {
 
   const toWorld = (p, object) => ask('localToWorld', localToWorld, ['x', 'y', 'z'], p, object);
   const toView = (p, camera) => ask('worldToView', worldToView, ['x', 'y', 'z'], p, camera);
+  // For the reader, (0, 0) is the middle of the screen. Only in here pixels are counted from the bottom left.
+  const fromCorner = (p, z) => ({ x: p.x + WIDTH / 2, y: p.y + HEIGHT / 2, z });
+  const fromMiddle = (p) => ({ x: p.x - WIDTH / 2, y: p.y - HEIGHT / 2 });
+  const toFlat = (p) => ask('project', project, ['x', 'y'], p);
+  // Is pixel spot p in triangle a, b, c? The reader's function gets them measured from the middle.
+  const isInside = (a, b, c, p) => insideTriangle(fromMiddle(a), fromMiddle(b), fromMiddle(c), fromMiddle(p));
   // From a point in front of the camera to a pixel. z rides along for later chapters.
-  function toPixel(p) {
-    const flat = ask('project', project, ['x', 'y'], p);
-    const s = ask('toScreen', toScreen, ['x', 'y'], flat);
-    return { x: s.x, y: s.y, z: p.z };
-  }
+  const toPixel = (p) => fromCorner(toFlat(p), p.z);
 
   // ---------- drawing ----------
 
@@ -185,17 +187,18 @@ function runtimeTail() {
     const maxX = Math.min(right - 1, Math.ceil(Math.max(a.x, b.x, c.x)));
     const minY = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y)));
     const maxY = Math.min(HEIGHT - 1, Math.ceil(Math.max(a.y, b.y, c.y)));
-    const total = chapter >= 8 ? edge(a, b, c) : 1;
+    const total = chapter >= 7 ? edge(a, b, c) : 1;
+    const middles = [a, b, c].map(fromMiddle);
     const corners = uvs && [a, b, c].map((p, i) => ({ u: uvs[i].u, v: uvs[i].v, z: p.z }));
     if (bend !== 1 && corners) { const mid = (a.z + b.z + c.z) / 3; for (const p of corners) p.z = Math.max(0.3, mid + (p.z - mid) * bend); }
 
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const p = { x: x + 0.5, y: y + 0.5 };
-        if (!insideTriangle(a, b, c, p)) continue;
+        if (!insideTriangle(...middles, { x: p.x - WIDTH / 2, y: p.y - HEIGHT / 2 })) continue;
         let [r, g, bl] = color;
         keep(layers.triangles, x, y, ...tint);
-        if (chapter >= 8) {
+        if (chapter >= 7) {
           const w = { a: edge(b, c, p) / total, b: edge(c, a, p) / total, c: edge(a, b, p) / total };
           const depth = 1 / (w.a / a.z + w.b / b.z + w.c / c.z);
           if (!isClosest(x, y, depth, depthBuffer)) continue;
@@ -236,22 +239,21 @@ function runtimeTail() {
   function carry(object, corner, camera, chapter) {
     const steps = { corner };
     let p = corner;
-    if (chapter >= 3) {
+    if (chapter >= 2) {
       p = p.map((q) => toWorld(q, object));
       // A moon's place is measured from its planet, so it goes through localToWorld again.
       for (let o = object.parent; o; o = o.parent) p = p.map((q) => toWorld(q, o));
       steps.world = p;
     }
-    if (chapter >= 4) p = steps.view = p.map((q) => toView(q, camera));
-    const seen = p; // measured from the eye
-    if (chapter >= 2) p = steps.project = p.map((q) => (q.z > NEAR ? ask('project', project, ['x', 'y'], q) : null));
-    steps.screen = p.map((q, i) => q && { ...ask('toScreen', toScreen, ['x', 'y'], q), z: seen[i].z }); // z rides along for later
+    if (chapter >= 3) p = steps.view = p.map((q) => toView(q, camera));
+    steps.project = p.map((q) => (q.z > NEAR ? toFlat(q) : null));
+    steps.screen = steps.project.map((q, i) => q && fromCorner(q, p[i].z));
     return steps;
   }
   // The pictures, the ride and all the numbers on the page come from this one trip.
   function place(object, corner, camera, chapter) {
     const steps = carry(object, corner, camera, chapter);
-    const from = was && chapter <= 4 && was.spots[placed.length];
+    const from = was && chapter <= 3 && was.spots[placed.length];
     if (from?.length === corner.length * 3) steps.screen = steps.screen.map((q, i) => {
       const [x, y] = [from[i * 3], from[i * 3 + 1]].map((v) => Math.min(800, Math.max(-320, v))); // not from miles away
       return q && x === x && y === y ? { ...q, x: x + (q.x - x) * was.k, y: y + (q.y - y) * was.k } : q;
@@ -260,18 +262,18 @@ function runtimeTail() {
     return steps;
   }
 
-  // The picture the reader drew in chapter 1 is on every crate: on the front of see-through crates, on
+  // The reader's drawing (or the face, see yours.js) is on every crate: on the front of see-through crates, on
   // all four sides of solid ones. Its dots make the same trip as the corners.
   let art = null; // dots, measured from the middle
   let crowd = 1; // how many objects there are
   function drawArt({ object, steps }, camera, chapter) {
     if (!art || was || object.model !== 'crate' || object.size < 0.25) return;
-    const solid = chapter >= 6;
+    const solid = chapter >= 5;
     const size = Math.max(120, ...art.flatMap((p) => [Math.abs(p.x), Math.abs(p.y)])) / 0.4;
     for (const side of solid ? [[0, 1, 2, 3], [7, 6, 5, 4], [3, 2, 6, 7], [4, 5, 1, 0]] : [[0, 1, 2, 3]]) {
       const [a, b, c] = side.map((i) => steps.screen[i]);
       if (solid && (!a || !b || !c || (b.y - a.y) * (c.x - a.x) <= (b.x - a.x) * (c.y - a.y))) continue; // we see its back
-      const light = chapter < 7 ? 1 : brightness(faceNormal(...side.slice(0, 3).map((i) => steps.world[i])), toLight);
+      const light = chapter < 6 ? 1 : brightness(faceNormal(...side.slice(0, 3).map((i) => steps.world[i])), toLight);
       const color = (solid ? [255, 248, 230] : [255, 205, 120]).map((v) => v * light);
       const [p, up, , right] = side.map((i) => steps.corner[i]);
       const on = (k, u, v) => p[k] + (right[k] - p[k]) * u + (up[k] - p[k]) * v;
@@ -279,7 +281,7 @@ function runtimeTail() {
       const dots = art.filter((_, i) => i % step === 0).map(({ x, y }) => { const [u, v] = [0.5 + x / size, 0.5 + y / size]; return { x: on('x', u, v), y: on('y', u, v), z: on('z', u, v) }; });
       for (const q of carry(object, dots, camera, chapter).screen) {
         if (!q || !(q.x >= 0 && q.x < WIDTH && q.y >= 0 && q.y < HEIGHT)) continue;
-        if (chapter >= 8 && q.z > depthBuffer[Math.floor(q.y) * WIDTH + Math.floor(q.x)] * 1.02) continue; // something is in front
+        if (chapter >= 7 && q.z > depthBuffer[Math.floor(q.y) * WIDTH + Math.floor(q.x)] * 1.02) continue; // something is in front
         drawDot(q, ...color, Math.min(3, Math.round(7 / q.z)));
       }
     }
@@ -290,7 +292,7 @@ function runtimeTail() {
     const model = models[object.model];
     if (!model) return;
     const { world, screen } = place(object, cornersOf(object), camera, chapter);
-    if (chapter <= 4) { drawWire(screen, model.edges, object.color, true); return drawArt(placed.at(-1), camera, chapter); }
+    if (chapter <= 3) { drawWire(screen, model.edges, object.color, true); return drawArt(placed.at(-1), camera, chapter); }
 
     if (fill < 1) drawWire(screen, model.edges, [140, 126, 172], false);
     const before = painted;
@@ -299,23 +301,23 @@ function runtimeTail() {
       if (!a || !b || !c) return;
       let color = object.color;
       let light = 1;
-      if (chapter === 6) color = TRI_COLORS[n % TRI_COLORS.length];
+      if (chapter === 5) color = TRI_COLORS[n % TRI_COLORS.length];
       if (fill < 1 && (b.y - a.y) * (c.x - a.x) > (b.x - a.x) * (c.y - a.y)) { // one of about 16 that face us. It comes in white.
         const age = fill * 17 - turnOf++;
         if (age < 0) return;
         color = color.map((v) => v + (255 - v) * Math.max(0, 1 - age / 2.5));
       }
-      if (chapter >= 7) {
+      if (chapter >= 6) {
         const normal = faceNormal(world[i], world[j], world[k]);
         light = brightness(normal, toLight);
       }
-      const texture = chapter >= 9 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
+      const texture = chapter >= 8 ? (object.texture === 'crate' ? crateTexture : object.texture) : null;
       fillTriangle(a, b, c, color, TRI_COLORS[n % TRI_COLORS.length], model.uvs && model.uvs[n], texture, light, chapter);
     });
     if (fill === 1 && painted > before) drawArt(placed.at(-1), camera, chapter);
     if (object.arrows) drawNormals(model, world, camera);
     // Outlines show where a crate is until the reader's code fills it.
-    if (chapter === 6 && fill === 1 && painted === before) drawWire(screen, model.edges, [140, 126, 172], false);
+    if (chapter === 5 && fill === 1 && painted === before) drawWire(screen, model.edges, [140, 126, 172], false);
   }
 
   // ---------- scenes, one or more per chapter ----------
@@ -324,8 +326,6 @@ function runtimeTail() {
   const PINK = [236, 120, 170];
   const BLUE = [120, 170, 240];
   const at = (x, y, z) => ({ x, y, z });
-
-  let SMILEY = []; // FACE in yours.js
 
   function threeCrates(t) {
     return [
@@ -355,7 +355,7 @@ function runtimeTail() {
     // The last page: the reader decides what is in it.
     playground: (t, camera, things = []) => [{ model: 'tiles', position: at(0, -1.2, 5), angle: 0, color: PINK, texture: 'checker' }, ...things],
     crates: threeCrates,
-    // Chapter 5: placed so that the corners of its side land on whole squares: (5, 4), (5, 7), (8, 8) and (8, 4).
+    // Chapter 4: placed so that the corners of its side land on whole squares: (5, 4), (5, 7), (8, 8) and (8, 4).
     side: () => [{ model: 'crate', position: at(1.1606, 1, 5.1556), angle: 0.6751, color: WOOD }],
     triangle: (t) => [{ model: 'crate', position: at(-0.1, -0.15, 4.1), angle: 0.55 + 0.2 * Math.sin(t * 0.5), color: WOOD }],
     crate: (t) => [{ model: 'crate', position: at(0, -0.2, 4.4), angle: t * 0.6, color: WOOD, texture: 'crate' }],
@@ -375,7 +375,7 @@ function runtimeTail() {
     ],
   };
 
-  // ---------- chapter 5: squares that show what the reader's function returns ----------
+  // ---------- chapter 4: squares that show what the reader's function returns ----------
 
   const SQUARE = 40; // pixels
   const [ROAD_A, ROAD_B] = [{ x: 5, y: 4 }, { x: 8, y: 8 }]; // two corners of the crate's side
@@ -436,11 +436,11 @@ function runtimeTail() {
     if (t % 15 < 7.5) sides.forEach(([u, v], i) => { if (slide(0.6 + i * 1.7) > 0) drawArrow(u, v, 255, 255, 255); });
   }
 
-  // Chapter 6 starts with one triangle of a crate, and asks about every pixel on the screen.
+  // Chapter 5 starts with one triangle of a crate, and asks about every pixel on the screen.
   function paintTriangle([a, b, c]) {
     for (let y = 0; y < HEIGHT; y++)
       for (let x = 0; x < WIDTH; x++)
-        if (insideTriangle(a, b, c, { x: x + 0.5, y: y + 0.5 })) setPixel(x, y, 255, 205, 120);
+        if (isInside(a, b, c, { x: x + 0.5, y: y + 0.5 })) setPixel(x, y, 255, 205, 120);
   }
 
   // A small sun in the corner the light comes from.
@@ -469,24 +469,18 @@ function runtimeTail() {
     placed = [];
     if (sun) toLight = normalize(sun.toLight);
     if (chapter === 1) {
-      drawLine({ x: 0, y: HEIGHT / 2 }, { x: WIDTH, y: HEIGHT / 2 }, 86, 75, 114);
-      drawLine({ x: WIDTH / 2, y: 0 }, { x: WIDTH / 2, y: HEIGHT }, 86, 75, 114);
-      for (const p of place({ color: [255, 205, 120] }, art || SMILEY, camera, chapter).screen) drawDot(p, 255, 205, 120);
-      return;
-    }
-    if (chapter === 2) {
       const points = models.crate.points.map((p) => ({ x: p.x + 0.8, y: p.y - 0.6, z: p.z + distance }));
       drawWire(place({ model: 'crate', color: WOOD }, points, camera, chapter).screen, models.crate.edges, WOOD, true);
       return drawArt(placed[0], camera, chapter);
     }
-    if (chapter === 5 || scene === 'triangle') {
-      const [object] = SCENES[chapter === 5 ? 'side' : 'triangle'](t);
+    if (chapter === 4 || scene === 'triangle') {
+      const [object] = SCENES[chapter === 4 ? 'side' : 'triangle'](t);
       const { screen } = place(object, cornersOf(object), camera, chapter);
       if (scene === 'triangle') paintTriangle(screen);
       else if (scene === 'closing') paintClosing(t, screen);
       else if (scene === 'goal') withTruth(() => paintClosing(t, screen)); // what the chapter is for
       else paintSquares(scene);
-      drawWire(screen, models.crate.edges, chapter === 5 && !['closing', 'goal'].includes(scene) ? [214, 196, 176] : [150, 134, 186], false);
+      drawWire(screen, models.crate.edges, chapter === 4 && !['closing', 'goal'].includes(scene) ? [214, 196, 176] : [150, 134, 186], false);
       if (scene === 'triangle') for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) drawLine(screen[i], screen[j], 255, 255, 255);
       if (scene === 'triangle') ['a', 'b', 'c'].forEach((name, i) => drawText(name, { x: screen[i].x + [-14, -14, 14][i], y: screen[i].y + [-4, 6, 8][i] }, 255, 255, 255));
       if (scene === 'ahead' || scene === 'sides') { drawArrow(screen[0], screen[2], 255, 255, 255); drawDot(screen[0], 255, 205, 120, 7); drawText('a', { x: screen[0].x - 16, y: screen[0].y + 14 }, 255, 255, 255); drawText('b', { x: screen[2].x + 20, y: screen[2].y }, 255, 255, 255); }
@@ -542,19 +536,18 @@ function runtimeTail() {
     try { return task(); } finally { __swap(mine); }
   }
 
-  // The places in the picture where we compare: corners first, single pixels from chapter 5 on.
-  let doubt = { x: 262, y: 190 }; // chapter 8: a pixel with the wrong color
+  // The places in the picture where we compare: corners first, single pixels from chapter 4 on.
+  let doubt = { x: 262, y: 190 }; // chapter 7: a pixel with the wrong color
   function probes(chapter, data, goal) {
-    if (chapter === 1) return [{ corner: 53 }, { corner: 55 }, { corner: 10 }];
-    if (chapter === 2) return [{ corner: 2 }, { corner: 6 }, { corner: 0 }];
-    if (chapter <= 4) return [{ object: 0, corner: 2 }, { object: 1, corner: 2 }, { object: 2, corner: 2 }];
-    if (chapter === 5) return (data.scene === 'ahead' ? [[9, 3], [2, 7], [3, 1], [9, 1]] : [[9, 4], [2, 6], [5, 1], [6, 7]]).map(([x, y]) => ({ pixel: middleOf({ x, y }) }));
-    if (chapter === 6) { // the middle, near two corners, and just across every side
+    if (chapter === 1) return [{ corner: 2 }, { corner: 6 }, { corner: 0 }];
+    if (chapter <= 3) return [{ object: 0, corner: 2 }, { object: 1, corner: 2 }, { object: 2, corner: 2 }];
+    if (chapter === 4) return (data.scene === 'ahead' ? [[9, 3], [2, 7], [3, 1], [9, 1]] : [[9, 4], [2, 6], [5, 1], [6, 7]]).map(([x, y]) => ({ pixel: middleOf({ x, y }) }));
+    if (chapter === 5) { // the middle, near two corners, and just across every side
       const f = placed[0].steps.screen.slice(0, 3), mid = (list) => ({ x: list.reduce((v, p) => v + p.x, 0) / list.length, y: list.reduce((v, p) => v + p.y, 0) / list.length });
       const m = mid(f), from = (p, k) => ({ pixel: { x: Math.floor(m.x + (p.x - m.x) * k), y: Math.floor(m.y + (p.y - m.y) * k) } });
       return [from(m, 1), from(f[0], 0.62), from(f[2], 0.6), from(mid([f[0], f[1]]), 1.9), from(mid([f[1], f[2]]), 1.9), from(mid([f[2], f[0]]), 2)];
     }
-    if (chapter === 7) { // the middle of every side of the crate that we can see
+    if (chapter === 6) { // the middle of every side of the crate that we can see
       const { screen } = placed[0].steps;
       return models.crate.triangles.filter((_, i) => i % 2 === 0).flatMap(([i, j, k]) => {
         const [a, b, c] = [screen[i], screen[j], screen[k]];
@@ -562,7 +555,7 @@ function runtimeTail() {
         return [{ pixel: { x: Math.floor(a.x * 0.45 + c.x * 0.55), y: Math.floor(a.y * 0.55 + c.y * 0.45) } }];
       });
     }
-    if (chapter === 8) {
+    if (chapter === 7) {
       let best = Infinity;
       const was = doubt;
       for (let y = 4; y < HEIGHT; y += 8) for (let x = 4; x < WIDTH; x += 8) {
@@ -586,11 +579,11 @@ function runtimeTail() {
       const one = trace({ ...data, follow }, true);
       const { object, corner, pixel } = one.follow;
       const s = one.objects[object].points.screen;
-      if (chapter <= 4) return { call: one.call, at: Number.isNaN(s[corner * 3]) ? null : { x: s[corner * 3], y: s[corner * 3 + 1] } };
+      if (chapter <= 3) return { call: one.call, at: Number.isNaN(s[corner * 3]) ? null : { x: s[corner * 3], y: s[corner * 3 + 1] } };
       const sign = (v) => (v > 0 ? [111, 211, 136] : v < 0 ? [235, 92, 104] : [255, 214, 110]);
       const i = ((HEIGHT - 1 - pixel.y) * WIDTH + pixel.x) * 4;
-      const color = chapter === 5 ? sign(one.call?.answer) : chapter === 6 ? (one.call?.answer ? [255, 205, 120] : [48, 40, 68])
-        : chapter === 7 ? WOOD.map((v) => v * one.light) : [...picture.slice(i, i + 3)];
+      const color = chapter === 4 ? sign(one.call?.answer) : chapter === 5 ? (one.call?.answer ? [255, 205, 120] : [48, 40, 68])
+        : chapter === 6 ? WOOD.map((v) => v * one.light) : [...picture.slice(i, i + 3)];
       return { call: one.call, at: pixel, color, contest: one.contest };
     });
     const mine = look(pixels), right = withTruth(() => {
@@ -605,19 +598,19 @@ function runtimeTail() {
     return mine.map((m, i) => {
       const w = right[i];
       let { call } = m, want = w.call?.answer;
-      if (chapter === 8) { // the first triangle that got the wrong answer
+      if (chapter === 7) { // the first triangle that got the wrong answer
         const k = Math.max(0, w.contest.findIndex((c, j) => c.won !== m.contest[j]?.won));
         const [c, d] = [w.contest[k], m.contest[k]];
         if (c && d) { call = { inputs: { x: m.at.x, y: m.at.y, depth: d.depth, saved: c.saved }, answer: d.won, seen: {} }; want = c.won; }
       }
       const ok = !call ? true : typeof want === 'object' ? same(call.answer, want) : typeof want === 'number' ? close(call.answer, want) : call.answer === want;
-      return { at: w.at, got: m.at, color: m.color, wanted: w.color, ok, call, want, square: chapter === 5 };
+      return { at: w.at, got: m.at, color: m.color, wanted: w.color, ok, call, want, square: chapter === 4 };
     });
   }
 
-  // Until chapter 4, a faint drawing of where everything should be: lines of [x1, y1, x2, y2]. A dot is a line to itself.
+  // Until chapter 3, a faint drawing of where everything should be: lines of [x1, y1, x2, y2]. A dot is a line to itself.
   function ghost({ camera, chapter }) {
-    if (chapter > 4) return null;
+    if (chapter > 3) return null;
     return withTruth(() => placed.flatMap(({ object, model, steps }) => {
       const { screen } = carry(object, steps.corner, camera, chapter);
       return (model.edges.length ? model.edges : screen.map((_, i) => [i, i])).flatMap(([i, j]) => (screen[i] && screen[j] ? [[screen[i].x, screen[i].y, screen[j].x, screen[j].y]] : []));
@@ -642,7 +635,7 @@ function runtimeTail() {
     if (!objects[object] || !(at < objects[object].steps.corner.length)) object = at = 0;
     let tri = -1;
     const pinned = Boolean(pixel);
-    if (chapter >= 5 && !pinned) {
+    if (chapter >= 4 && !pinned) {
       // A triangle that touches the corner and faces us, or else the biggest one that faces us.
       let best = 0;
       objects[object].model.triangles.forEach((ids, n) => {
@@ -660,7 +653,7 @@ function runtimeTail() {
     const p = pixel && { x: pixel.x + 0.5, y: pixel.y + 0.5 };
     const weigh = ([a, b, c]) => { const total = area([a, b, c]); return { a: area([b, c, p]) / total, b: area([c, a, p]) / total, c: area([a, b, p]) / total }; };
     const depthAt = (w, [a, b, c]) => 1 / (w.a / a.z + w.b / b.z + w.c / c.z);
-    if (chapter >= 6 && onScreen) {
+    if (chapter >= 5 && onScreen) {
       out.contest = [];
       out.asked = 0;
       spare[pixel.y * WIDTH + pixel.x] = Infinity;
@@ -668,10 +661,10 @@ function runtimeTail() {
         const f = face(i, n);
         if (!f[0] || !f[1] || !f[2]) return;
         out.asked++;
-        if (!insideTriangle(...f, p)) return;
+        if (!isInside(...f, p)) return;
         const depth = depthAt(weigh(f), f);
         const saved = spare[pixel.y * WIDTH + pixel.x];
-        const won = chapter < 8 || Boolean(isClosest(pixel.x, pixel.y, depth, spare));
+        const won = chapter < 7 || Boolean(isClosest(pixel.x, pixel.y, depth, spare));
         out.contest.push({ saved, object: i, tri: n, model: o.object.model, color: o.object.color, depth, won });
       }));
       if (pinned) {
@@ -701,13 +694,13 @@ function runtimeTail() {
         if (!bare) out.thumbs.sides = paint(96, 72);
         if (big.includes('sides')) out.big.sides = paint(WIDTH, HEIGHT);
       }
-      if (chapter >= 6) out.inside = Boolean(insideTriangle(...f, p));
-      if (chapter >= 8) out.depth = depthAt(weigh(f), f);
-      if (chapter >= 7) {
+      if (chapter >= 5) out.inside = Boolean(isInside(...f, p));
+      if (chapter >= 7) out.depth = depthAt(weigh(f), f);
+      if (chapter >= 6) {
         out.normal = faceNormal(...model.triangles[tri].map((i) => steps.world[i]));
         out.light = brightness(out.normal, toLight);
       }
-      if (chapter >= 9 && model.uvs && thing.texture) out.uv = pixelUV(weigh(f), ...f.map((q, i) => ({ ...model.uvs[tri][i], z: q.z })));
+      if (chapter >= 8 && model.uvs && thing.texture) out.uv = pixelUV(weigh(f), ...f.map((q, i) => ({ ...model.uvs[tri][i], z: q.z })));
     }
     if (onScreen) {
       const i = ((HEIGHT - 1 - pixel.y) * WIDTH + pixel.x) * 4;
@@ -716,35 +709,33 @@ function runtimeTail() {
     }
 
     // What goes into this chapter's function for the followed corner or pixel.
-    const here = objects[object].steps, f = tri >= 0 ? face(object, tri) : chapter === 6 && pinned && face(0, 0);
+    const here = objects[object].steps, f = tri >= 0 ? face(object, tri) : chapter === 5 && pinned && face(0, 0);
     const call = {
-      1: () => [toScreen, { point: here.corner[at] }],
-      2: () => [project, { point: here.corner[at] }],
-      3: () => [localToWorld, { point: here.corner[at], object: objects[object].object }],
-      4: () => [worldToView, { point: here.world[at], camera }],
-      5: () => askSquare(scene, squareAt(p || middleOf({ x: 9, y: 4 }))),
-      6: () => { const [a, b, c] = (scene === 'triangle' ? face(0, 0) : f || []).map(({ x, y }) => ({ x, y })); return a && [insideTriangle, { a, b, c, p }]; },
-      7: () => f && [brightness, { normal: out.normal, toLight }],
-      9: () => f && out.uv && [pixelUV, { weights: weigh(f), ...Object.fromEntries('abc'.split('').map((k, i) => [k, { ...objects[object].model.uvs[tri][i], z: f[i].z }])) }],
+      1: () => [project, { point: here.corner[at] }],
+      2: () => [localToWorld, { point: here.corner[at], object: objects[object].object }],
+      3: () => [worldToView, { point: here.world[at], camera }],
+      4: () => askSquare(scene, squareAt(p || middleOf({ x: 9, y: 4 }))),
+      5: () => { const [a, b, c] = (scene === 'triangle' ? face(0, 0) : f || []).map(fromMiddle); return a && [insideTriangle, { a, b, c, p: fromMiddle(p) }]; },
+      6: () => f && [brightness, { normal: out.normal, toLight }],
+      8: () => f && out.uv && [pixelUV, { weights: weigh(f), ...Object.fromEntries('abc'.split('').map((k, i) => [k, { ...objects[object].model.uvs[tri][i], z: f[i].z }])) }],
     }[chapter]?.();
     if (call) out.call = watch(...call);
-    const last = chapter === 8 && out.contest?.at(-1);
+    const last = chapter === 7 && out.contest?.at(-1);
     if (last) out.call = { inputs: { x: pixel.x, y: pixel.y, depth: last.depth, saved: last.saved }, answer: last.won, seen: {} };
     if (bare) return out;
 
-    if (chapter >= 6) out.thumbs.triangles = small(scene === 'triangle' ? pixels : layers.triangles);
-    if (chapter >= 7) out.thumbs.shade = small(pixels);
-    if (chapter >= 9) out.thumbs.texture = small(layers.texture);
-    if (chapter >= 8) out.thumbs.depth = Float32Array.from({ length: 96 * 72 }, (_, i) => depthBuffer[((71 - Math.floor(i / 96)) * 5 + 2) * WIDTH + (i % 96) * 5 + 2]);
+    if (chapter >= 5) out.thumbs.triangles = small(scene === 'triangle' ? pixels : layers.triangles);
+    if (chapter >= 6) out.thumbs.shade = small(pixels);
+    if (chapter >= 8) out.thumbs.texture = small(layers.texture);
+    if (chapter >= 7) out.thumbs.depth = Float32Array.from({ length: 96 * 72 }, (_, i) => depthBuffer[((71 - Math.floor(i / 96)) * 5 + 2) * WIDTH + (i % 96) * 5 + 2]);
     for (const id of big) if (layers[id]) out.big[id] = layers[id].slice();
     if (big.includes('depth')) out.big.depth = new Float32Array(depthBuffer);
     return out;
   }
 
   // The drawings in the lesson ask what the reader's function makes of their own numbers (see yours.js).
-  function answer({ id, version, name, calls, screen }) {
-    const fn = __yours()[name], size = [WIDTH, HEIGHT], logs = __logs;
-    if (screen) [WIDTH, HEIGHT] = screen;
+  function answer({ id, version, name, calls }) {
+    const fn = __yours()[name], logs = __logs;
     __logs = Infinity; // only the picture may log
     const good = (v) => (typeof v === 'number' ? Number.isFinite(v) : v && typeof v === 'object' ? Object.values(v).every((k) => Number.isFinite(k)) : typeof v === 'boolean');
     const one = name !== 'isClosest' ? (args) => { const v = fn(...args); return good(v) ? v : null; }
@@ -752,7 +743,6 @@ function runtimeTail() {
       : ([x, y, depth]) => [Boolean(fn(x, y, depth, spare)), spare[y * WIDTH + x]];
     if (name === 'isClosest') spare.fill(Infinity);
     const answers = calls.map((args) => { try { return one(args); } catch { return null; } });
-    [WIDTH, HEIGHT] = size;
     __logs = logs;
     return { id, version, answers };
   }
@@ -784,24 +774,8 @@ function runtimeTail() {
     return { label, ok: false, detail: `Expected ${want} but got ${show(got)}.`, advice };
   }
 
-  // Try something on a screen of another size.
-  function elsewhere(width, height, task) {
-    const size = [WIDTH, HEIGHT];
-    [WIDTH, HEIGHT] = [width, height];
-    try { return task(); } finally { [WIDTH, HEIGHT] = size; }
-  }
-
   const CHECKS = {
     1: () => [
-      expect('The nose, (0, 0), should land on pixel (240, 180)', 'toScreen', toScreen, [{ x: 0, y: 0 }], { x: 240, y: 180 },
-        [[{ x: 480, y: 360 }, 'That is the full size. Use half of it.'], [{ x: 180, y: 240 }, 'x and y are swapped. Half the width goes with x, and half the height goes with y.'],
-          [{ x: 240, y: 0 }, 'Sideways is right. Now do the same for y, with HEIGHT.'], [{ x: 0, y: 180 }, 'Up is right. Now do the same for x, with WIDTH.'], [{ x: 480, y: 0 }, 'That is the full width. Use half of it.'], [{ x: -240, y: -180 }, 'That moved it the other way. Add instead.']]),
-      expect('The left eye, (-42, 40), should land on (198, 220)', 'toScreen', toScreen, [{ x: -42, y: 40 }], { x: 198, y: 220 },
-        [[{ x: 198, y: 140 }, 'The face is upside down. Here y goes up, so add it.'], [{ x: 240, y: 180 }, 'Every dot lands on the same pixel. Start from point.x and point.y, and add to them.']]),
-      elsewhere(220, 300, () => expect('On a phone of 220 by 300, the nose should land on (110, 150)', 'toScreen', toScreen, [{ x: 0, y: 0 }], { x: 110, y: 150 },
-        [[{ x: 240, y: 180 }, '240 and 180 only fit this screen. Use WIDTH and HEIGHT, and it fits on a phone too.']])),
-    ],
-    2: () => [
       expect('The near corner (1.8, 0.4, 3) should land at (180, 40)', 'project', project, [{ x: 1.8, y: 0.4, z: 3 }], { x: 180, y: 40 },
         [[{ x: 0.6, y: 0.4 / 3 }, 'The division is right, but the crate is still less than a pixel wide. Now multiply by ZOOM.'], [{ x: 1.8 / 900, y: 0.4 / 900 }, 'Far too small. Divide by z first and then multiply by ZOOM: (x / z) * ZOOM.'],
           [{ x: 540, y: 120 }, 'Zoomed, but near and far corners are in the same place. Now divide by point.z too.'], [{ x: 1620, y: 360 }, 'Far corners fly off the screen. Divide by z instead of multiplying.'],
@@ -809,7 +783,7 @@ function runtimeTail() {
       expect('The same corner further back, (1.8, 0.4, 5), should land closer to the middle, at (108, 24)', 'project', project, [{ x: 1.8, y: 0.4, z: 5 }], { x: 108, y: 24 }),
       expect('The bottom left corner (-0.2, -1.6, 3) should land at (-20, -160)', 'project', project, [{ x: -0.2, y: -1.6, z: 3 }], { x: -20, y: -160 }),
     ],
-    3: () => {
+    2: () => {
       const p = { x: 1, y: 1, z: 0 };
       const spun = { position: { x: 0, y: 0, z: 5 }, angle: Math.PI / 2 };
       return [
@@ -821,7 +795,7 @@ function runtimeTail() {
           [[{ x: 5, y: 1, z: -1 }, 'This still moves first and spins second, so the crate swings around you.']]),
       ];
     },
-    4: () => [
+    3: () => [
       expect('With the camera at (0, 0, 0), nothing changes', 'worldToView', worldToView, [{ x: 1, y: 2, z: 5 }, { position: { x: 0, y: 0, z: 0 } }], { x: 1, y: 2, z: 5 },
         [[{ x: -1, y: -2, z: -5 }, 'Everything is mirrored. Start with the point, and take away the camera.']]),
       expect('Camera moves 2 right, so the point moves 2 left', 'worldToView', worldToView, [{ x: 1, y: 2, z: 5 }, { position: { x: 2, y: 0, z: 0 } }], { x: -1, y: 2, z: 5 },
@@ -829,7 +803,7 @@ function runtimeTail() {
       expect('Camera moves up 1 and forward 3', 'worldToView', worldToView, [{ x: 1, y: 2, z: 5 }, { position: { x: 0, y: 1, z: 3 } }], { x: 1, y: 1, z: 2 },
         [[{ x: 1, y: 2, z: 2 }, 'x and z are right. Do the same for y.'], [{ x: 1, y: 1, z: 5 }, 'x and y are right. Do the same for z.'], [{ x: 1, y: 2, z: 5 }, 'x is right. Do the same for y and z.']]),
     ],
-    5: () => {
+    4: () => {
       const parts = 'Look at the bars again. Each one multiplies two numbers, and the score is both bars together.';
       const score = (label, p, q, want) => value(label, 'dot', dot, [p, q], (g) => close(g, want), num(want), parts);
       // Name the slip behind a wrong side: no turn, a turn to the left, or p used instead of the arrow to p.
@@ -855,7 +829,7 @@ function runtimeTail() {
         side('edge: it works for an edge that goes down, too', { x: 6, y: 9 }, { x: 5, y: 1 }, { x: 2, y: 4 }),
       ];
     },
-    6: () => {
+    5: () => {
       const a = { x: 0, y: 0 }, b = { x: 0, y: 10 }, c = { x: 10, y: 0 };
       const yes = typeof insideTriangle === 'function' && [[3, 3], [8, 8], [-2, 3], [3, -2]].every(([x, y]) => insideTriangle(a, b, c, { x, y }) === true);
       const agree = yes ? 'Every pixel gets a yes here. Does each edge ask about p? And are all three joined with &&?' : 'All three edges have to agree. Give each one its own >= 0, and join them with &&.';
@@ -868,13 +842,13 @@ function runtimeTail() {
         test('A point below the triangle is outside', { x: 3, y: -2 }, false, agree),
       ];
     },
-    7: () => {
+    6: () => {
       const up = { x: 0, y: 1, z: 0 };
       const s = Math.SQRT1_2;
       const formula = 'Start with 0.2 and add 0.8 times facing.';
       const slope = typeof brightness === 'function' ? brightness({ x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }) : NaN;
       const flat = close(slope, 0) || close(slope, 0.2); // that slope only has z in common with the light
-      const test = (label, normal, toLight, want, advice) => value(label, 'brightness', brightness, [normal, toLight], (g) => close(g, want), num(want), flat ? 'z is missing. If you called dot from chapter 5, it only uses x and y. Write out all three parts here.' : advice);
+      const test = (label, normal, toLight, want, advice) => value(label, 'brightness', brightness, [normal, toLight], (g) => close(g, want), num(want), flat ? 'z is missing. If you called dot from chapter 4, it only uses x and y. Write out all three parts here.' : advice);
       return [
         test('Facing the light gives 1', up, up, 1, formula),
         test('A slope that scores 0.5 gives 0.6', up, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }, 0.6, typeof brightness === 'function' && close(brightness(up, { x: Math.sqrt(3) / 2, y: 0.5, z: 0 }), 0.5) ? 'That\'s facing, and it\'s right! Now make it a brightness: 0.2 + 0.8 * facing.' : 'Work out facing with the three multiplications. ' + formula),
@@ -882,7 +856,7 @@ function runtimeTail() {
         test('x, y and z all count', { x: s, y: 0, z: -s }, { x: 0, y: 0, z: -1 }, 0.2 + 0.8 * s, 'Multiply x by x, y by y and z by z, and add the three.'),
       ];
     },
-    8: () => {
+    7: () => {
       const buffer = new Float64Array(WIDTH * HEIGHT).fill(Infinity);
       const call = (x, y, d) => isClosest(x, y, d, buffer);
       const i = 20 * WIDTH + 10;
@@ -900,7 +874,7 @@ function runtimeTail() {
       out.push(value('Other pixels are not affected', 'isClosest', call, [11, 20, 9], (g) => g === true, 'true', 'Each pixel needs its own slot: skip y full rows of WIDTH slots, then x more.'));
       return out;
     },
-    9: () => {
+    8: () => {
       const w = { a: 0.5, b: 0.25, c: 0.25 };
       const flat = [{ u: 0, v: 0, z: 4 }, { u: 0, v: 1, z: 4 }, { u: 1, v: 1, z: 4 }];
       const deep = [{ u: 0, v: 0, z: 2 }, { u: 0, v: 1, z: 8 }, { u: 1, v: 1, z: 8 }];
@@ -924,12 +898,11 @@ function runtimeTail() {
         models.monkey = { points: m.points.map(([x, y, z]) => ({ x, y, z })), triangles: m.triangles, edges: [] };
         for (const [i, j, k] of m.triangles) for (const [a, b] of [[i, j], [j, k], [k, i]]) if (a < b) models.monkey.edges.push([a, b]);
         crateTexture = data.texture;
-        SMILEY = data.face;
         const checks = data.chapter in CHECKS && data.check ? CHECKS[data.chapter]() : [];
         self.postMessage({ type: 'checks', checks });
       } else {
         pullCorner(data.pull);
-        const goal = data.compare && data.chapter >= 8 ? withTruth(() => { render({ ...data, was: null }); return pixels.slice(); }) : null;
+        const goal = data.compare && data.chapter >= 7 ? withTruth(() => { render({ ...data, was: null }); return pixels.slice(); }) : null;
         if (data.slices) drawSlices(data); else render(data);
         const frame = { type: 'frame', pixels: pixels.slice(), trace: data.follow ? trace(data) : null };
         if (data.compare) { frame.marks = compare(data, goal); frame.ghost = ghost(data); }

@@ -112,135 +112,9 @@ function makeToy(el, w, h, label, draw) {
   return toy;
 }
 
-// ---------- 1. A face that wants to be in the middle ----------
+// ---------- 4. Sides of a line ----------
 
-FIGURES.middle = (el) => {
-  const S = 0.72, x0 = 67, y0 = 284; // where pixel (0, 0) is drawn, and at what scale
-  const screens = [{ w: 480, h: 360, name: 'Our screen' }, { w: 220, h: 360, name: 'A phone' }, { w: 480, h: 180, name: 'A wide one' }];
-  let level = 0, solved = false;
-  const add = { x: 0, y: 0 };
-  const size = { w: 480, h: 360 };
-  let joy = 0, hop = 0, mouse = null;
-  // Once the reader's toScreen works, it takes over: they draw, and it says where each dot goes.
-  let playing = false, pen = null;
-  const ask = Yours.ask('toScreen', () => toy.wake());
-  const at = (x, y) => [x0 + x * S, y0 - y * S];
-  const want = () => ({ x: screens[level].w / 2, y: screens[level].h / 2 });
-
-  const toy = makeToy(el, 480, 312, 'A face made of dots on a screen. Move it to the middle.', (g, dt) => {
-    const s = screens[level], c = want();
-    size.w = glide(size.w, s.w, dt); size.h = glide(size.h, s.h, dt);
-    // The closer to the middle, the happier it is.
-    joy = glide(joy, clamp(1 - Math.hypot(add.x - c.x, add.y - c.y) / 170, 0, 1), dt, 14);
-    hop = glide(hop, 0, dt, 5);
-    const corner = at(0, size.h);
-    g.fillStyle = '#302844'; g.fillRect(corner[0], corner[1], size.w * S, size.h * S);
-    if (playing) { drawing(g, s, corner); return size.w !== s.w || size.h !== s.h; }
-    const up = Math.sin(hop * 9) * hop * 22;
-    const face = (ghost) => {
-      g.globalAlpha = ghost ? 0.2 : 1;
-      const put = (x, y, r = 4.2) => toy.dot(at(add.x + x, add.y + y + up), r * S, '#ffcd78');
-      for (let i = 0; i < 36; i++) put(80 * Math.cos((i / 36) * 6.2832), 80 * Math.sin((i / 36) * 6.2832));
-      const smile = joy * 2 - 1;
-      for (let i = -6; i <= 6; i++) put(i * 7, -30 + smile * (i * i - 14) * 0.62);
-      // Eyes look at the spot where the face wants to be.
-      const goal = !solved ? [c.x, c.y] : mouse ? [(mouse[0] - x0) / S, (y0 - mouse[1]) / S] : [add.x, add.y]; // happy: they follow you
-      const look = Math.atan2(goal[1] - add.y, goal[0] - add.x), far = Math.min(5, Math.hypot(goal[1] - add.y, goal[0] - add.x) / 8);
-      for (const e of [-28, 28]) {
-        toy.dot(at(add.x + e, add.y + 24 + up), 14 * S, INK.paper);
-        toy.dot(at(add.x + e + Math.cos(look) * far, add.y + 24 + up + Math.sin(look) * far), 7 * S, INK.bg);
-      }
-      g.globalAlpha = 1;
-    };
-    face(true);
-    g.save(); g.beginPath(); g.rect(corner[0], corner[1], size.w * S, size.h * S); g.clip(); face(false); g.restore();
-    toy.dot(at(0, 0), 5, INK.paper);
-    toy.label('(0, 0)', x0 - 2, y0 + 20, INK.dim, 'left', false);
-    toy.label(`${s.w} wide, ${s.h} high`, x0 + size.w * S, y0 + 20, INK.dim, 'right', false);
-    const nose = at(add.x, add.y + up);
-    toy.dot(nose, 4, INK.pink);
-    toy.label(`(${add.x}, ${add.y})`, nose[0], Math.max(18, nose[1] - 90 * S - 8), INK.paper);
-    return hop > 0 || size.w !== s.w || size.h !== s.h || joy !== clamp(1 - Math.hypot(add.x - c.x, add.y - c.y) / 170, 0, 1);
-  });
-
-  toy.box.addEventListener('pointermove', (e) => { const r = toy.box.getBoundingClientRect(); mouse = [((e.clientX - r.left) / r.width) * 480, ((e.clientY - r.top) / r.height) * 312]; toy.wake(); });
-  toy.box.addEventListener('pointerleave', () => { mouse = null; toy.wake(); });
-
-  // Their own picture. The dots are kept as measured from the middle.
-  const drawing = (g, s, corner) => {
-    const dots = Art.dots || [], [zero, ...out] = ask([{ x: 0, y: 0 }, ...dots].map((p) => [p]), [s.w, s.h]) || [];
-    if (zero) {
-      const [x, y] = at(zero.x, zero.y);
-      toy.line([x, y0 - size.h * S], [x, y0], '#ffffff22', 1.5); toy.line([x0, y], [x0 + size.w * S, y], '#ffffff22', 1.5);
-      toy.label('(0, 0)', x + 6, y + 18, INK.dim, 'left', false);
-      if (!dots.length) toy.label('Draw something', x, y - 24, INK.paper);
-    }
-    g.save(); g.beginPath(); g.rect(corner[0], corner[1], size.w * S, size.h * S); g.clip();
-    for (const p of out) if (p) toy.dot(at(p.x, p.y), 3.2, '#ffcd78');
-    g.restore();
-    toy.label(`${s.w} wide, ${s.h} high`, x0 + size.w * S, y0 + 20, INK.dim, 'right', false);
-    const p = dots.at(-1), q = p && out[dots.length - 1];
-    note.innerHTML = q ? `You drew ${vec(p.x, p.y)}, your code says pixel ${vec(q.x, q.y)}.` : 'Draw around the middle. Your code finds the pixels.';
-  };
-
-  const row = html(el, '<p class="slots">Every dot moved <span></span> <b class="x">right</b> and <span></span> <b class="y">up</b></p>');
-  const holders = row.querySelectorAll('span');
-  const boxes = ['x', 'y'].map((k, i) => scrubber(holders[i], { label: i ? 'How far up' : 'How far right', min: 0, max: i ? 360 : 480, value: 0, onChange: (v) => { add[k] = v; look(); } }));
-  const note = html(el, '<p class="readout" hidden></p>');
-  const [next, wipe] = html(el, '<div class="controls"><button type="button" class="small" hidden>Try another screen</button><button type="button" class="small" hidden>Wipe</button></div>').children;
-  Yours.game(el, () => {
-    playing = true; level = 0; row.hidden = true;
-    next.hidden = wipe.hidden = note.hidden = false;
-    toy.box.classList.add('draws');
-    toy.wake();
-  });
-  wipe.onclick = () => { Art.set([]); Art.keep(); toy.wake(); };
-  const book = notebook(el, ['Screen', 'Every dot moved'], 'toScreen');
-  const look = () => {
-    const c = want();
-    if (!solved && add.x === c.x && add.y === c.y) {
-      solved = true; hop = CALM ? 0 : 1;
-      const s = screens[level];
-      book.row([`${s.name}<br>${s.w}\u00a0\u00d7\u00a0${s.h}`, `<b class="x">${add.x} right</b>, <b class="y">${add.y} up</b>`], { call: [{ x: 0, y: 0 }], want: { x: s.w / 2, y: s.h / 2 }, screen: [s.w, s.h] });
-      if (level < screens.length - 1) next.hidden = false;
-      else book.ask('Any screen', '<b class="x">half the width</b> right,<br><b class="y">half the height</b> up');
-    }
-    boxes[0].set(add.x); boxes[1].set(add.y);
-    toy.wake();
-  };
-  next.onclick = () => {
-    if (playing) { level = (level + 1) % screens.length; return toy.wake(); }
-    level++; solved = false; next.hidden = true; look();
-  };
-  const snap = (v, c) => (Math.abs(v - c) < 5 ? c : Math.round(v));
-  toy.handle({
-    label: 'The face', main: true, off: () => playing, at: () => at(add.x, add.y),
-    move(x, y) { add.x = snap(clamp((x - x0) / S, 0, 480), want().x); add.y = snap(clamp((y0 - y) / S, 0, 360), want().y); look(); },
-    nudge(dx, dy) { add.x = clamp(add.x + dx * 10, 0, 480); add.y = clamp(add.y - dy * 10, 0, 360); look(); },
-  });
-  // The pen leaves a dot every 9 pixels.
-  let tip = { x: 0, y: 0 };
-  const put = (p) => {
-    tip = { x: Math.round(clamp(p.x, -want().x, want().x)), y: Math.round(clamp(p.y, -want().y, want().y)) };
-    Art.set([...(Art.dots || []), tip].slice(-400));
-    toy.wake();
-  };
-  toy.handle({
-    label: 'Pen', main: true, off: () => !playing, at: () => at(tip.x + want().x, tip.y + want().y),
-    move(x, y) {
-      const p = { x: (x - x0) / S - want().x, y: (y0 - y) / S - want().y }, from = pen;
-      if (!from) return put(pen = p);
-      const far = Math.hypot(p.x - from.x, p.y - from.y);
-      for (let d = 9; d <= far; d += 9) put(pen = { x: mix(from.x, p.x, d / far), y: mix(from.y, p.y, d / far) });
-    },
-    drop() { pen = null; Art.keep(); },
-    nudge(dx, dy) { put({ x: tip.x + dx * 9, y: tip.y - dy * 9 }); Art.keep(); },
-  });
-};
-
-// ---------- 5. Sides of a line ----------
-
-// The side of a crate that is also in the viewer of chapter 5, measured in squares from its bottom left corner.
+// The side of a crate that is also in the viewer of chapter 4, measured in squares from its bottom left corner.
 const SIDE = { a: [0, 0], b: [0, 3], c: [3, 4], d: [3, 0], far: [[4, 2.82], [4, 0]] };
 
 // Walk around a triangle. On every side the yellow arrow starts as a copy of the line. It takes its two parts along
@@ -321,12 +195,12 @@ FIGURES.steer = (el) => {
   show();
 };
 
-// ---------- 6. Filling triangles ----------
+// ---------- 5. Filling triangles ----------
 
 // Clockwise corners, measured like the canvas (y down), so "right of the line" is a plus.
 const rightOf = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0;
 
-// The small screen of both drawings in this chapter, and the crate on it. Its corners go through the same steps as in chapters 2 and 3.
+// The small screen of both drawings in this chapter, and the crate on it. Its corners go through the same steps as in chapters 1 and 2.
 const TINY = {
   C: 12, NX: 40, NY: 23,
   middle: (i) => [(i % 40 + 0.5) * 12, (Math.floor(i / 40) + 0.5) * 12],
@@ -530,7 +404,7 @@ FIGURES.cuts = (el) => {
   });
 };
 
-// ---------- 8. Depth ----------
+// ---------- 7. Depth ----------
 
 // The screen is a grid, but the buffer is one long list. Which slot belongs to a pixel?
 FIGURES.slots = (el) => {

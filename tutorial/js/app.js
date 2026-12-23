@@ -29,11 +29,11 @@
   // The start page: one moment of one scene, cut into slices. Each slice is as far as your code will be after
   // those chapters. Point at one and it opens. The camera follows the pointer, because it's all really 3D.
   const SLICES = [
-    { chapter: 4, id: 'screen', name: '1\u20134', words: 'Place every corner' },
-    { chapter: 6, id: 'sides', name: '5\u20136', words: 'Fill the triangles' },
-    { chapter: 7, id: 'shading', name: '7', words: 'Add light' },
-    { chapter: 8, id: 'depth', name: '8', words: 'Hide what is behind' },
-    { chapter: 9, id: 'texture', name: '9', words: 'Wrap images around' },
+    { chapter: 3, id: 'projection', name: '1\u20133', words: 'Place every corner' },
+    { chapter: 5, id: 'sides', name: '4\u20135', words: 'Fill the triangles' },
+    { chapter: 6, id: 'shading', name: '6', words: 'Add light' },
+    { chapter: 7, id: 'depth', name: '7', words: 'Hide what is behind' },
+    { chapter: 8, id: 'texture', name: '8', words: 'Wrap images around' },
   ];
 
   function startPage() {
@@ -43,7 +43,7 @@
 <section class="hero start">
   <div class="words">
     <h1>Build a 3D renderer from scratch</h1>
-    <p>This picture has 172,800 pixels, and code has to find a color for every one of them. In nine short chapters you'll write that code yourself, one or two small JavaScript functions at a time.</p>
+    <p>This picture has 172,800 pixels, and code has to find a color for every one of them. In eight short chapters you'll write that code yourself, one or two small JavaScript functions at a time.</p>
     <p>You need to know how to write a function. For math, plus, minus, times and divide are enough.</p>
     <a class="button" href="#${next ? next.id : 'finish'}">${!next ? 'See what you built' : begun ? 'Continue with chapter ' + (CHAPTERS.indexOf(next) + 1) : 'Start chapter 1'}</a>
   </div>
@@ -54,13 +54,13 @@
   </div>
 </section>
 <section class="toc">
-  <h2>The nine chapters</h2>
+  <h2>The eight chapters</h2>
   <ol>${CHAPTERS.map((c) => `<li><a href="#${c.id}">${c.title}</a>${passed(c) ? ' <span class="tick">done</span>' : ''}</li>`).join('')}</ol>
   <p>Every chapter uses the functions you wrote before it. Your code is saved in this browser.</p>
 </section>`;
     const box = main.querySelector('.slices'), canvas = box.querySelector('canvas');
     const names = [...box.querySelectorAll('a')], caption = box.querySelector('.caption');
-    const state = freshState({ chapter: 9, scene: 'everything', slices: [] });
+    const state = freshState({ chapter: 8, scene: 'everything', slices: [] });
     const viewer = makeViewer(canvas, state);
     Object.assign(state.camera.position, { y: 0.15, z: 1 });
     const wide = SLICES.map(() => 1);
@@ -110,7 +110,8 @@
     <p>${missing.length ? `This picture still uses our version of ${missing.map((c) => `<a href="#${c.id}">${c.step}</a>`).join(', ')}. Finish those and it's all yours.` : '<span class="tour">From eight corners to a picture, and you wrote the heart of every step.</span><span class="play">It\'s yours now. First, drag the monkey onto a crate. Then carry the sun around them. And then try a what-if.</span>'}</p>
     <button type="button" class="small tour" id="skip">Go to the picture</button>
     <div class="play">
-      <div class="row"><button type="button" class="small" data-add="crate">+ Crate</button><button type="button" class="small" data-add="monkey">+ Monkey</button><button type="button" class="button" id="save">Save the picture</button></div>
+      <div class="row"><button type="button" class="small" data-add="crate">+ Crate</button><button type="button" class="small" data-add="monkey">+ Monkey</button><button type="button" class="small" id="draw" aria-expanded="false">Draw on the crates</button><button type="button" class="button" id="save">Save the picture</button></div>
+      <div class="pad" hidden></div>
       <div class="twists"><span>What if</span>${TWISTS.map(([, , words], i) => `<button type="button" data-twist="${i}" aria-pressed="false">${words}</button>`).join('')}</div>
     </div>
     <pre class="part" aria-live="off" hidden></pre>
@@ -126,7 +127,7 @@
   <ul>
     <li>Turn the camera: spin the world with <code>rotateY</code> inside <code>worldToView</code>, after subtracting the position.</li>
     <li>Smooth shading: one normal per corner, blended like u and v.</li>
-    <li>Look up matrices. They pack the moving and spinning from chapters 3 and 4 into one multiplication.</li>
+    <li>Look up matrices. They pack the moving and spinning from chapters 2 and 3 into one multiplication.</li>
   </ul>
 </section>`;
     const code = CHAPTERS.map((c, i) => `// Chapter ${i + 1}: ${c.title}${passed(c) ? '' : ' (our version)'}\n${codeOf(c)}`).join('\n\n');
@@ -134,7 +135,7 @@
     const copy = main.querySelector('#copy');
     copy.onclick = () => navigator.clipboard.writeText(code).then(() => { copy.textContent = 'Copied'; }, () => { getSelection().selectAllChildren(main.querySelector('.mine')); copy.textContent = 'Selected. Now copy it'; });
 
-    const state = freshState({ chapter: 9, scene: 'playground', t: 0, paused: false });
+    const state = freshState({ chapter: 8, scene: 'playground', t: 0, paused: false });
     const viewer = makeViewer(main.querySelector('canvas'), state);
     const hero = main.querySelector('.hero'), holder = main.querySelector('.things'), part = main.querySelector('.part');
     const ground = new Playground(holder, state);
@@ -173,6 +174,13 @@
       ground.choose(ground.add(b.dataset.add, { high: 3 }));
     };
 
+    const draw = main.querySelector('#draw'), pad = main.querySelector('.pad');
+    draw.onclick = () => {
+      if (!pad.firstChild) drawingPad(pad);
+      pad.hidden = !pad.hidden;
+      draw.setAttribute('aria-expanded', !pad.hidden);
+    };
+
     // ---------- what if ----------
     const parts = () => CHAPTERS.map((c) => ({ names: c.names, code: twisted.get(c.id)?.code || codeOf(c) }));
     for (const b of main.querySelectorAll('[data-twist]')) b.onclick = () => {
@@ -190,7 +198,7 @@
     keep.onclick = async () => {
       keep.textContent = 'Drawing\u2026';
       const { t, camera, sun, things } = state;
-      const big = await savePicture(await crateTexture, parts(), { chapter: 9, scene: 'playground', t, camera, distance: 4, things, sun: { toLight: sun.toLight, hidden: true } }, twisted.has('screen'));
+      const big = await savePicture(await crateTexture, parts(), { chapter: 8, scene: 'playground', t, camera, distance: 4, things, sun: { toLight: sun.toLight, hidden: true } });
       keep.textContent = big ? 'Saved, in 2.7 million pixels' : 'Saved';
       setTimeout(() => { keep.textContent = 'Save the picture'; }, 3000);
     };
@@ -327,7 +335,7 @@
     const begin = view.test || view.scenes[0][0];
     const state = freshState({ chapter: n, scene: view.first || begin, drift: Boolean(view.drift), compare: false });
     if (view.loop && !CALM) state.t = view.loop[0];
-    if (view.first) state.t = 5.4; // chapter 5: the triangle is just cut out
+    if (view.first) state.t = 5.4; // chapter 4: the triangle is just cut out
     const viewer = makeViewer(canvas, state);
     const ride = attachRide(viewer, state, { onMove: (s, id) => main.querySelector('.work').toggleAttribute('data-away', id !== null), current: c.id });
     if (view.sun) addSun(stage, state);
@@ -340,14 +348,14 @@
     }
     const marks = new Marks(stage, () => stage.scrollIntoView({ block: 'nearest' }));
     const legend = main.querySelector('.legend');
-    if (n >= 5) legend.innerHTML = '<i class="ring"></i> the color it should have';
+    if (n >= 4) legend.innerHTML = '<i class="ring"></i> the color it should have';
 
     // The values around and inside the reader's function, for the mark in focus. After passing: for the followed corner.
     const [inBox, outBox] = ['.in code', '.out code'].map((s) => main.querySelector(s));
     const put = (el, html) => { if (el.said !== html) el.innerHTML = el.said = html; };
     let slow = 0;
     let found = [];
-    state.changed = () => { if (n > 4 || CALM) marks.changed(); }; // up to chapter 4 the dots fly along with the picture
+    state.changed = () => { if (n > 3 || CALM) marks.changed(); }; // up to chapter 3 the dots fly along with the picture
     state.drawn = (frame) => {
       const now = performance.now(), dt = Math.min(0.1, (now - (state.before || now)) / 1000);
       state.before = now;
@@ -458,7 +466,7 @@
           if (waiting) { setMood('todo'); return say(`<p class="checks good">Part 1 done. ${c.parts.done}</p><p>${c.parts.task}</p>`); }
           setMood('wrong');
           const untouched = bare(code) === bare(c.starter);
-          const fine = n !== 7 && marks.items.length && marks.items.every((m) => m.ok); // the picture looks right, but isn't always
+          const fine = n !== 6 && marks.items.length && marks.items.every((m) => m.ok); // the picture looks right, but isn't always
           say(untouched ? `<p class="checks">Nothing has changed yet. The TODO marks the spot.</p>`
             : `<p class="checks">${fine ? 'These spots are right, but not every case is. ' : ''}${escapeHtml(first.advice || first.label + '.')}</p>${first.advice ? '' : `<p class="detail">${escapeHtml(first.detail)}</p>`}`);
         },
@@ -484,14 +492,14 @@
       if (!first) { if (work.dataset.mood !== 'play') play(); else say(c.done); return; }
       setMood('won');
       say('<p class="checks good">That\'s it!</p>');
-      if (n === 9 && !CALM) state.snap = 0; // the floor snaps straight
+      if (n === 8 && !CALM) state.snap = 0; // the floor snaps straight
       const wait = (ms) => new Promise((done) => { setTimeout(done, CALM ? 0 : ms); });
-      await wait(n === 9 ? 1900 : n <= 4 ? 1000 : 650);
+      await wait(n === 8 ? 1900 : n <= 3 ? 1000 : 650);
       if (!work.isConnected) return;
       state.compare = false;
       if (view.passScene) { marks.clear(); showScene(view.passScene); }
-      if (n === 6 && !CALM) state.fill = 0; // the crates turn solid, one triangle after another
-      await wait(n === 6 ? 3600 : view.passScene ? 500 : 0);
+      if (n === 5 && !CALM) state.fill = 0; // the crates turn solid, one triangle after another
+      await wait(n === 5 ? 3600 : view.passScene ? 500 : 0);
       if (!work.isConnected) return;
       const hole = document.querySelector('nav .hole button');
       reach(hole);
@@ -504,11 +512,11 @@
       premiere();
     }
 
-    // Right after a piece lands, look at it from outside while it works. In chapter 1 there is no outside yet, and
-    // chapters 5 and 6 are about the picture itself. The first time, the picture then tips over a bit: you can take hold of it.
+    // Right after a piece lands, look at it from outside while it works. But
+    // chapters 4 and 5 are about the picture itself. The first time, the picture then tips over a bit: you can take hold of it.
     function premiere() {
-      if (n === 1 || n === 5 || n === 6) return;
-      ride.premiere(STAGES.find((s) => s.chapter === n).id, () => { if (n === 2 && !CALM) stage.classList.add('tips'); });
+      if (n === 4 || n === 5) return;
+      ride.premiere(STAGES.find((s) => s.chapter === n).id, () => { if (n === 1 && !CALM) stage.classList.add('tips'); });
     }
 
     function play() {

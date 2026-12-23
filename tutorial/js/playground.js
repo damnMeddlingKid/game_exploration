@@ -8,7 +8,7 @@ const LOW = Math.min(...MONKEY.points.map((p) => p[1])), TALL = Math.max(...MONK
 
 // [chapter, which of its what-ifs, the end of the sentence "What if ..."]
 const TWISTS = [
-  ['screen', 1, 'the screen had waves?'], ['projection', 1, 'far things didn\'t shrink?'], ['local-world', 0, 'tops turned further?'],
+  ['projection', 1, 'far things didn\'t shrink?'], ['local-world', 0, 'tops turned further?'],
   ['view', 1, 'the world was round?'], ['triangles', 0, 'you only saw the backs?'], ['shading', 0, 'light had 3 steps?'],
   ['texture', 0, 'images ran 3 times as fast?'],
 ];
@@ -119,15 +119,44 @@ class Playground {
   }
 }
 
+// The side of a crate to draw on. The pen leaves a dot every 9 steps, and the dots go through the reader's code.
+function drawingPad(el) {
+  const at = (p) => [150 + p.x, 150 - p.y];
+  const toy = makeToy(el, 300, 300, 'The side of a crate. Draw on it.', (g) => {
+    g.drawImage(CRATE_PICTURE, 0, 0, 300, 300);
+    for (const p of Art.dots || []) toy.dot(at(p), 3.6, '#fff8e6');
+    if (!Art.dots) toy.label('Draw here', 150, 155, INK.paper);
+  });
+  toy.box.classList.add('draws');
+  let tip = { x: 0, y: 0 }, pen = null;
+  const put = (p) => {
+    tip = { x: Math.round(clamp(p.x, -120, 120)), y: Math.round(clamp(p.y, -120, 120)) };
+    Art.set([...(Art.dots || []), tip].slice(-400));
+    toy.wake();
+  };
+  toy.handle({
+    label: 'Pen', main: true, at: () => at(tip),
+    move(x, y) {
+      const p = { x: x - 150, y: 150 - y }, from = pen;
+      if (!from) return put(pen = p);
+      const far = Math.hypot(p.x - from.x, p.y - from.y);
+      for (let d = 9; d <= far; d += 9) put(pen = { x: mix(from.x, p.x, d / far), y: mix(from.y, p.y, d / far) });
+    },
+    drop() { pen = null; Art.keep(); },
+    nudge(dx, dy) { put({ x: tip.x + dx * 9, y: tip.y - dy * 9 }); Art.keep(); },
+  });
+  html(el, '<div class="controls"><button type="button" class="small">Wipe</button></div>').firstChild.onclick = () => { Art.set([]); Art.keep(); toy.wake(); };
+}
+
 // Draws the scene once more and saves it. If the reader's code uses WIDTH, HEIGHT and ZOOM, it can draw
 // a picture 4 times as wide and high. If it has plain numbers in it, the small picture is enlarged.
-async function savePicture(texture, parts, moment, twisted) {
+async function savePicture(texture, parts, moment) {
   const small = document.querySelector('.stage canvas');
   let picture = small;
-  if (!twisted && !parts.some((p) => ['toScreen', 'project', 'isClosest'].includes(p.names[0]) && /\b(180|240|300|360|480)\b/.test(p.code))) {
+  if (!parts.some((p) => ['project', 'isClosest'].includes(p.names[0]) && /\b(180|240|300|360|480)\b/.test(p.code))) {
     picture = await new Promise((done) => {
       const size = 4;
-      const runner = new Runner(parts, { size, chapter: 9, check: false, monkey: MONKEY, texture }, {
+      const runner = new Runner(parts, { size, chapter: 8, check: false, monkey: MONKEY, texture }, {
         checks: () => runner.frame({ ...moment, follow: null, compare: false }),
         frame: ({ pixels }) => { runner.stop(); const c = newCanvas(480 * size, 360 * size); c.getContext('2d').putImageData(new ImageData(pixels, c.width, c.height), 0, 0); done(c); },
         error: () => done(small),

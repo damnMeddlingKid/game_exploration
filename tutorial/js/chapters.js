@@ -13,40 +13,6 @@ const Z = (s) => `<b class="z">${s}</b>`;
 
 const CHAPTERS = [
   {
-    id: 'screen',
-    title: 'Screen coordinates',
-    step: 'Screen',
-    names: ['toScreen'],
-    lesson: `
-<p>A screen is a grid of pixels. Ours is 480 wide and 360 high, and pixel (0,&nbsp;0) is in the bottom left corner. This face got stuck there.</p>
-${fig('middle', 'Drag the face until it is happy.')}
-<h2>Why was it in the corner?</h2>
-<p>To the code, a face is a list of dots, measured from the nose. The nose is (0, 0), and one eye is (&minus;42, 40): 42 to the left and 40 up. We'll do all our math like that, with (0, 0) in the middle. Only at the very end do we turn a point into a pixel, with the rule you just found.</p>
-<h2>Your turn</h2>
-<p>Teach your rule to the code. <code>toScreen</code> gets one <code>point</code> of the face and should return its pixel. To go right, add to ${X('x')}. To go up, add to ${Y('y')}. <code>WIDTH</code> and <code>HEIGHT</code> are the size of the screen.</p>
-<p>The code runs while you type. At the top is your machine: a point rolls along, and falls out where your piece is missing.</p>`,
-    starter: `function toScreen(point) {
-  // point.x and point.y are measured from the center.
-  // WIDTH and HEIGHT are the size of the screen.
-  // TODO: shift them so that (0, 0) lands in the middle.
-  return {
-    x: point.x,
-    y: point.y,
-  };
-}`,
-    hints: [
-      'The center of the screen is at x = WIDTH / 2. What do you add to 0 to get there?',
-      'x becomes point.x + WIDTH / 2. Do the same for y with HEIGHT.',
-    ],
-    solution: `function toScreen(point) {
-  return {
-    x: point.x + WIDTH / 2,
-    y: point.y + HEIGHT / 2,
-  };
-}`,
-    done: 'Your first piece is in the machine. Now use it: draw something of your own. You\'ll see it again.',
-  },
-  {
     id: 'projection',
     title: 'Projection: far things look small',
     step: 'Project',
@@ -60,9 +26,9 @@ ${fig('axes', 'Pull the three handles to fit the crate into the yellow frame.')}
 ${fig('projection', 'Move the pink pin until the line hits the treetop.')}
 <p>That's why far things look small. The rule is the same for ${X('x')}, how far to the side something is.</p>
 <h2>Your turn</h2>
-<p>Your answers were in steps, like 0.5. The screen counts pixels, and we use 300 for every step. So first do what the window did, and then multiply by <code>ZOOM</code>, which is 300. That turns 0.5 into 150 pixels.</p>
+<p>Your answers were in steps, like 0.5. The screen counts pixels, from (0, 0) in its middle, and we use 300 for every step. So first do what the window did, and then multiply by <code>ZOOM</code>, which is 300. That turns 0.5 into 150 pixels.</p>
 <p>Your function gets the 8 corners of a crate, one at a time. We draw the lines between them. You'll only see the crate once both steps are in.</p>
-<p class="aside">We build the machine from back to front. This piece goes before your <code>toScreen</code>, which finishes the job.</p>`,
+<p>The code runs while you type. At the top is your machine: a point rolls along, and falls out where your piece is missing.</p>`,
     starter: `function project(point) {
   // point has x, y and z.
   // TODO: do what the window did to the treetop.
@@ -244,9 +210,9 @@ ${fig('cuts', 'Walk from a to b to c and back. Press the three cuts, and everyth
     step: 'Shade',
     names: ['brightness'],
     lesson: `
-<p>We read shape from light: what faces the light is bright, and what faces away is dark. The way a triangle faces is an arrow sticking straight out of it, its <strong>normal</strong>. (Your yellow arrow in chapter 5 was the normal of a line.) Every triangle in our models comes with one.</p>
+<p>We read shape from light: what faces the light is bright, and what faces away is dark. The way a triangle faces is an arrow sticking straight out of it, its <strong>normal</strong>. (Your yellow arrow in chapter 4 was the normal of a line.) Every triangle in our models comes with one.</p>
 ${fig('tilt', 'Drag the yellow arrow. Make the tile as bright as you can, then as dark as you can.')}
-<p>Those are the bars from chapter 5: the dot product, of the normal and <code>toLight</code>. Now it has a third part, for ${Z('z')}, where minus means toward you. The score goes from &minus;1 to 1, and we'll call it <code>facing</code>.</p>
+<p>Those are the bars from chapter 4: the dot product, of the normal and <code>toLight</code>. Now it has a third part, for ${Z('z')}, where minus means toward you. The score goes from &minus;1 to 1, and we'll call it <code>facing</code>.</p>
 <h2>From score to brightness</h2>
 <p>Every triangle gets its own brightness: 1 is the full color and 0 is black. It comes from two lamps: the room light, which reaches everything, and the sun. Here only the room light is on. Can you tell what this is?</p>
 ${fig('lamp', 'Turn the room light down, until you see the shape best.')}
@@ -288,7 +254,7 @@ ${fig('depth', 'Blue pixels show the wrong triangle. Try to get rid of them all.
 <p>All the numbers together are the <strong>depth buffer</strong>. It isn't a grid but one long list, with a slot for every pixel. A tiny screen of 6 by 4 pixels needs 24 slots:</p>
 ${fig('slots', 'Drag along the list and let go at the right slot.')}
 <h2>Your turn</h2>
-<p>Before we paint a pixel, we ask <code>isClosest</code>. It gets the pixel's x and y, the z of the new triangle there as <code>depth</code>, and the <code>depthBuffer</code>. Find the pixel's slot. If <code>depth</code> is smaller than the number in it, save it there and return <code>true</code>. Otherwise return <code>false</code>.</p>
+<p>Before we paint a pixel, we ask <code>isClosest</code>. It gets the pixel's x and y, this time counted from the bottom left corner, because there is no slot below 0. It also gets the z of the new triangle there as <code>depth</code>, and the <code>depthBuffer</code>. Find the pixel's slot. If <code>depth</code> is smaller than the number in it, save it there and return <code>true</code>. Otherwise return <code>false</code>.</p>
 <p class="aside">We work out <code>depth</code> for you, from the z of the triangle's corners. And on the map, this piece goes before Shade: no need to light a pixel that is hidden.</p>`,
     starter: `function isClosest(x, y, depth, depthBuffer) {
   // TODO: find this pixel's slot, compare, and remember.
@@ -356,18 +322,17 @@ ${fig('halfway', 'The pink line is halfway up the floor on the screen. Drag the 
 // scene for that. task: the one thing to do. from, to: the pieces before and after the reader's function.
 // test: the scene until the chapter is passed, if it isn't the first of `scenes`.
 const VIEWS = {
-  1: { scenes: [['smiley', 'Smiley']], now: 'This picture is drawn by code. It has the same problem.', task: 'Get every dot into its place.', from: 'the face\'s list of dots', to: 'the screen', game: ['middle', 'Draw your own'] },
-  2: { scenes: [['cube', 'Crate']], now: 'There should be a crate here. All you see is one dot in the middle.', task: 'Get the corners of the crate into their rings.', from: 'the crate\'s list of corners', to: 'your toScreen', stick: 'distance', game: ['projection', 'Throw crates'] },
-  3: { scenes: [['crates', 'Crates']], now: 'These crates should spin in place. But they come flying past.', loop: [-1.1, 1.6], task: 'Put the three crates in their places, and make them spin there.', from: 'the crate\'s list of corners', to: 'your project', game: ['spaces', 'Build'] },
-  4: { scenes: [['crates', 'Crates']], now: 'The camera is moving here. But nobody told your crates.', task: 'Make your crates keep up with the camera.', from: 'your localToWorld', to: 'your project', stick: 'camera', drift: true, game: ['cameraLie', 'Take photos'] },
-  5: { first: 'goal', scenes: [['ahead', 'Ahead'], ['closing', 'Three sides'], ['sides', 'One side']], part2: 'sides', passScene: 'closing', whatIf: 'sides', now: 'Three lines cut a triangle out of the screen. Your code will do this soon.', task: 'Your <code>dot</code> says 0 everywhere. Make the squares ahead of the arrow green, and those behind it red.', from: 'two corners and a square', to: 'chapter 6, which asks it about every pixel' },
-  6: { scenes: [['crates', 'Crates']], test: 'triangle', passScene: 'crates', now: 'Your crate is still see-through.', task: 'Fill the triangle, and nothing outside it.', from: 'your toScreen', to: 'the screen', stick: 'camera' },
-  7: { scenes: [['normals', 'Crate'], ['monkey', 'Monkey']], passScene: 'monkey', now: 'Your crate, in one flat color. It doesn\'t look like a crate at all.', task: 'Give each side the brightness of its ring.', from: 'the model and the sun', to: 'the screen', stick: 'camera', sun: true },
-  8: { scenes: [['monkey', 'Monkey'], ['overlap', 'Two crates']], now: 'Something is wrong around the eyes and ears.', task: 'Let the nearest triangle win. The ring shows the color this pixel should have.', from: 'your insideTriangle', to: 'the screen', stick: 'camera' },
-  9: { scenes: [['crate', 'Crate'], ['floor', 'Floor'], ['everything', 'Everything']], part2: 'floor', passScene: 'everything', whatIf: 'floor', now: 'Every pixel of your crate copies the same spot of the picture.', task: 'Stick the picture on the crate. Every pixel should copy the color in its ring.', from: 'the model and its image', to: 'your brightness', stick: 'camera' },
+  1: { scenes: [['cube', 'Crate']], now: 'There should be a crate here. All you see is one dot in the middle.', task: 'Get the corners of the crate into their rings.', from: 'the crate\'s list of corners', to: 'the screen', stick: 'distance', game: ['projection', 'Throw crates'] },
+  2: { scenes: [['crates', 'Crates']], now: 'These crates should spin in place. But they come flying past.', loop: [-1.1, 1.6], task: 'Put the three crates in their places, and make them spin there.', from: 'the crate\'s list of corners', to: 'your project', game: ['spaces', 'Build'] },
+  3: { scenes: [['crates', 'Crates']], now: 'The camera is moving here. But nobody told your crates.', task: 'Make your crates keep up with the camera.', from: 'your localToWorld', to: 'your project', stick: 'camera', drift: true, game: ['cameraLie', 'Take photos'] },
+  4: { first: 'goal', scenes: [['ahead', 'Ahead'], ['closing', 'Three sides'], ['sides', 'One side']], part2: 'sides', passScene: 'closing', whatIf: 'sides', now: 'Three lines cut a triangle out of the screen. Your code will do this soon.', task: 'Your <code>dot</code> says 0 everywhere. Make the squares ahead of the arrow green, and those behind it red.', from: 'two corners and a square', to: 'chapter 5, which asks it about every pixel' },
+  5: { scenes: [['crates', 'Crates']], test: 'triangle', passScene: 'crates', now: 'Your crate is still see-through.', task: 'Fill the triangle, and nothing outside it.', from: 'your project', to: 'the screen', stick: 'camera' },
+  6: { scenes: [['normals', 'Crate'], ['monkey', 'Monkey']], passScene: 'monkey', now: 'Your crate, in one flat color. It doesn\'t look like a crate at all.', task: 'Give each side the brightness of its ring.', from: 'the model and the sun', to: 'the screen', stick: 'camera', sun: true },
+  7: { scenes: [['monkey', 'Monkey'], ['overlap', 'Two crates']], now: 'Something is wrong around the eyes and ears.', task: 'Let the nearest triangle win. The ring shows the color this pixel should have.', from: 'your insideTriangle', to: 'the screen', stick: 'camera' },
+  8: { scenes: [['crate', 'Crate'], ['floor', 'Floor'], ['everything', 'Everything']], part2: 'floor', passScene: 'everything', whatIf: 'floor', now: 'Every pixel of your crate copies the same spot of the picture.', task: 'Stick the picture on the crate. Every pixel should copy the color in its ring.', from: 'the model and its image', to: 'your brightness', stick: 'camera' },
 };
 
-// One more scene that opens when the chapter is passed. Chapters 1 to 4 have a game in the lesson instead.
+// One more scene that opens when the chapter is passed. Chapters 1 to 3 have a game in the lesson instead.
 const BONUS = {
   triangles: { scene: 'rain', name: 'Crate rain', text: '34 crates, 408 triangles, one function.' },
   depth: { scene: 'ghosts', name: 'Ghost crates', text: 'Objects can even pass through each other. Every pixel sorts it out by itself.' },
@@ -376,12 +341,7 @@ const BONUS = {
 // Small changes to try after passing. Guess first, then press.
 // Each: [text to look for, what to put there, a question, what happened]
 // $name in the text stands for whatever the reader called that variable. A list holds other ways to write it.
-const TO_Y = ['point.y + HEIGHT / 2', 'HEIGHT / 2 + point.y', 'point.y + (HEIGHT / 2)', '(HEIGHT / 2) + point.y'];
 const WHAT_IFS = {
-  screen: [
-    [TO_Y, 'HEIGHT / 2 - point.y', 'what if it was minus?', 'Upside down. Many screens really do count y from the top, and this is how you fix that.'],
-    [TO_Y, 'point.y + 14 * Math.sin(point.x / 14) + HEIGHT / 2', 'what if it had waves?', 'Seasick. Your function decides where every dot goes, and it can be any rule you like.'],
-  ],
   projection: [
     ['/ point.z', '* point.z / 16', 'what if you multiply?', 'Far things look big now, so the back of the crate is larger than the front. Push it away with the stick.'],
     ['/ point.z', '/ 4', 'what if z didn\'t matter?', 'Near and far look the same, so the crate is a flat square. Some old strategy games draw this way.'],

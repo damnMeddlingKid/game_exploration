@@ -7,15 +7,14 @@
 // In the order the data travels, which is not the order of the chapters.
 const STAGES = [
   { id: 'corner', label: 'Corners' },
-  { id: 'world', chapter: 3, fn: 'localToWorld' },
-  { id: 'view', chapter: 4, fn: 'worldToView' },
-  { id: 'project', chapter: 2, fn: 'project' },
-  { id: 'screen', chapter: 1, fn: 'toScreen' },
-  { id: 'sides', chapter: 5, fn: 'edge' },
-  { id: 'triangles', chapter: 6, fn: 'insideTriangle' },
-  { id: 'depth', chapter: 8, fn: 'isClosest' },
-  { id: 'texture', chapter: 9, fn: 'pixelUV' },
-  { id: 'shade', chapter: 7, fn: 'brightness' },
+  { id: 'world', chapter: 2, fn: 'localToWorld' },
+  { id: 'view', chapter: 3, fn: 'worldToView' },
+  { id: 'project', chapter: 1, fn: 'project' },
+  { id: 'sides', chapter: 4, fn: 'edge' },
+  { id: 'triangles', chapter: 5, fn: 'insideTriangle' },
+  { id: 'depth', chapter: 7, fn: 'isClosest' },
+  { id: 'texture', chapter: 8, fn: 'pixelUV' },
+  { id: 'shade', chapter: 6, fn: 'brightness' },
 ];
 const EYE = { id: 'eye', label: 'Your eye' };
 const stopsOf = (n) => [...STAGES.filter((s) => !s.chapter || s.chapter <= n), EYE];
@@ -27,14 +26,14 @@ const tint = (rgb, alpha = 1) => `rgb(${rgb.map(Math.round).join(' ')} / ${alpha
 
 const pointAt = (trace, id, i = trace.follow.corner) => {
   const list = trace.objects[trace.follow.object].points[id];
-  return list && [...list.slice(i * 3, i * 3 + (id === 'project' || id === 'screen' || trace.chapter === 1 ? 2 : 3))];
+  return list && [...list.slice(i * 3, i * 3 + (id === 'project' ? 2 : 3))];
 };
 const xyz = (p, digits = 1) => p.map((v, i) => `<b class="${'xyz'[i]}">${Number.isFinite(v) ? $n(v, digits) : '?'}</b>`).join(' ');
 
 // What one stage says about the followed corner or pixel, as short HTML.
 function saying(trace, id) {
   const p = pointAt(trace, id);
-  if (p) return `(${xyz(p, id === 'screen' || id === 'project' || trace.chapter === 1 ? 0 : 1).replaceAll('</b> <b', '</b>, <b')})`;
+  if (p) return `(${xyz(p, id === 'project' ? 0 : 1).replaceAll('</b> <b', '</b>, <b')})`;
   if (id === 'sides' && trace.scores) return trace.scores.map((s) => `<b class="${s > 0 ? 'y' : s < 0 ? 'x' : ''}">${s > 0 ? '+' : s < 0 ? '\u2212' : '0'}</b>`).join(' ');
   if (id === 'triangles') return trace.inside ? '<b class="y">inside</b>' : trace.follow.tri ? '<b class="x">outside</b>' : 'nobody';
   if (!trace.follow.tri) return '\u2013';
@@ -72,7 +71,7 @@ class Strip {
 
   clear() { this.cells = []; this.trace = null; this.row.innerHTML = this.carried.innerHTML = ''; }
 
-  // n: this page's chapter, or 9. passed: (chapter) => done? ride: the Ride on this page.
+  // n: this page's chapter, or 8. passed: (chapter) => done? ride: the Ride on this page.
   set({ n, current, passed, ride }) {
     this.ride = ride;
     this.n = n;
@@ -212,7 +211,7 @@ class Strip {
     this.carried.style.translate = `${clamp(x, half, this.el.clientWidth - half) - half}px ${y + 9 + (p?.y || 0)}px`; // not `transform`, which would grow along with `scale`
   }
 
-  // The rail, and the data on it. Corners roll along. After Screen three of them travel as a triangle,
+  // The rail, and the data on it. Corners roll along. After Project three of them travel as a triangle,
   // and inside the triangle stage it turns into pixels, which take on their color as they go.
   flow(dt) {
     if (!this.cells.length || document.hidden) return;
@@ -261,7 +260,7 @@ class Strip {
       } else {
         g.fillStyle = '#ff5c9d';
         g.beginPath();
-        if (past('screen', p.x) && this.n >= 5) { g.moveTo(px - 7, py + 5); g.lineTo(px, py - 7); g.lineTo(px + 7, py + 4); } else g.arc(px, py, 5, 0, 7);
+        if (past('project', p.x) && this.n >= 4) { g.moveTo(px - 7, py + 5); g.lineTo(px, py - 7); g.lineTo(px + 7, py + 4); } else g.arc(px, py, 5, 0, 7);
         g.fill();
       }
     }

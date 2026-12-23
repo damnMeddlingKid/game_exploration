@@ -1,7 +1,7 @@
 // The ride. The picture in the viewer hangs in a window between your eye and the world, and you
 // can pull back from it. How far back you are is also where you are in the pipeline:
 //
-//   corner - world - view - project - screen - sides - triangles - depth - texture - shade - eye
+//   corner - world - view - project - sides - triangles - depth - texture - shade - eye
 //
 // Everything drawn here comes from one `trace` that the worker sends with each frame: what the
 // reader's functions returned for every corner, and for one followed corner, triangle and pixel.
@@ -16,33 +16,31 @@ const PX = 1 / 300; // the window is one step away, so there a pixel is 1 / ZOOM
 // Numbers from 0 to 1 say how much of something there is.
 function stopAt(id, trace) {
   const n = trace.chapter;
-  const side = n >= 8 ? 1 : -1; // with a depth buffer, stand on the left, where you can see behind the near crate
+  const side = n >= 7 ? 1 : -1; // with a depth buffer, stand on the left, where you can see behind the near crate
   const stop = {
     yaw: 36 * side, pitch: 20, lens: 1.35, // the direction we look in. How far away we stand is up to `frameOf`
     grid: 1, eye: 1, glass: 1, body: 1, // things in the world
     slide: 1,        // has worldToView moved the world yet?
     rings: 0, tape: 0, // how far from you, and the way from (0, 0, 0) to the corner we follow
     rays: 0, flat: 0, // lines of sight, and the corners on the glass
-    axes: 0, zx: 0, zy: 0, zz: 0, // the three directions, and where their (0, 0, 0) is
+    axes: 0, zz: 0,  // the three directions, and how far ahead their (0, 0) is: 1 on the glass
     push: 0,         // pixels: 0 on the glass, 1 each as far away as the depth buffer says
     light: 0,        // the sun and the two arrows
   };
   const last = id === stopsOf(n).at(-2).id; // the first stop when you pull back always shows the whole scene
   const set = (more) => Object.assign(stop, more);
-  if (id === 'eye') set({ ...EYE_VIEW, lens: 300 / 360, grid: 0, axes: 0, body: n >= 8 ? 0 : 1 });
-  else if (id === 'corner' && n >= 3) set({ yaw: 28 * side, pitch: 22, grid: 0.4, eye: 0, glass: 0, slide: 0, axes: 1 });
-  else if (id === 'corner') set({ axes: 1, ...(n === 1 ? { flat: 1, zz: 1 } : { tape: 1 }) });
+  if (id === 'eye') set({ ...EYE_VIEW, lens: 300 / 360, grid: 0, axes: 0, body: n >= 7 ? 0 : 1 });
+  else if (id === 'corner' && n >= 2) set({ yaw: 28 * side, pitch: 22, grid: 0.4, eye: 0, glass: 0, slide: 0, axes: 1 });
+  else if (id === 'corner') set({ axes: 1, tape: 1 });
   else if (id === 'world') set({ yaw: 34 * side, pitch: 30, slide: 0, axes: 1, tape: 1 });
   else if (id === 'view') set({ yaw: 34 * side, pitch: 30, axes: 1, tape: 1, rings: 1, grid: 0.35 });
   else if (id === 'project') set({ yaw: 30 * side, pitch: 15, flat: 1, rays: 1, axes: 1, zz: 1, grid: 0.6 });
-  else if (id === 'screen') set({ yaw: 30 * side, pitch: 12, flat: 1, rays: 0.5, axes: 1, zx: -0.8, zy: -0.6, zz: 1, grid: 0.6 });
-  else set({ zx: -0.8, zy: -0.6, zz: 1 });
-  if (n === 1 && id !== 'eye') set({ yaw: -46, pitch: 16, grid: 0, body: 0 });
+  else set({ zz: 1 });
   if (id === 'sides' || id === 'triangles') set({ yaw: 20 * side, pitch: 9, body: 0.25, eye: 0.15 });
   if (id === 'depth') set({ yaw: 56, pitch: 26, push: 1, body: 0 });
   if (id === 'texture') set({ yaw: 46, pitch: 18, push: 1, body: 0 });
-  if (id === 'shade') set({ light: 1, ...(n >= 8 ? { push: 1, body: 0 } : {}) });
-  if (last && n > 1 && (id === 'screen' || id === 'sides' || id === 'triangles')) set({ yaw: 34 * side, pitch: 18, body: 1, eye: 1 });
+  if (id === 'shade') set({ light: 1, ...(n >= 7 ? { push: 1, body: 0 } : {}) });
+  if (last && (id === 'sides' || id === 'triangles')) set({ yaw: 34 * side, pitch: 18, body: 1, eye: 1 });
   return stop;
 }
 
@@ -56,12 +54,11 @@ function subjects(id, trace) {
     for (let i = 0; i < count; i++) far = Math.max(far, Math.hypot(list[i * 3] - mid[0], list[i * 3 + 1] - mid[1], list[i * 3 + 2] - mid[2]));
     return [...mid, far];
   };
-  const { x, y, z } = trace.camera, eye = id === 'world' && n >= 4 ? [x, y, z] : [0, 0, 0];
+  const { x, y, z } = trace.camera, eye = id === 'world' && n >= 3 ? [x, y, z] : [0, 0, 0];
   const you = [[...eye, 0.25], ...[[-0.8, -0.6], [-0.8, 0.6], [0.8, 0.6], [0.8, -0.6]].map(([a, b]) => [eye[0] + a, eye[1] + b, eye[2] + 1, 0.05])];
   const star = trace.objects[trace.follow.object];
-  if (n === 1) return you;
-  if (id === 'corner' && n >= 3) return [ball(star), [2, 0, 0, 0.1], [0, 2, 0, 0.1], [0, 0, 2, 0.1]];
-  if ((id === 'screen' || id === 'sides' || id === 'triangles') && !last) return id === 'screen' ? you : you.slice(1);
+  if (id === 'corner' && n >= 2) return [ball(star), [2, 0, 0, 0.1], [0, 2, 0, 0.1], [0, 0, 2, 0.1]];
+  if ((id === 'sides' || id === 'triangles') && !last) return you.slice(1);
   const things = trace.objects.filter((o) => !['floor', 'tiles'].includes(o.model)).map(ball).filter((b) => b[2] - eye[2] < 13 && b[2] - eye[2] > -9);
   if (!things.length) things.push([0, -0.8, 4.5, 2.6]); // only a floor
   const sun = id === 'shade' ? [[...sunSpot(trace), 0.4]] : [];
@@ -105,7 +102,7 @@ function bodyOf3(object, id) {
   return id === 'corner' ? p.corner : id === 'world' ? p.world : p.view || p.world || p.corner;
 }
 // As pixels, on the glass.
-const flatOf = (object, id) => (id === 'corner' ? object.points.corner : id === 'project' ? object.points.project : object.points.screen);
+const flatOf = (object, id) => (id === 'corner' || id === 'view' ? null : object.points.project);
 
 // Spin first or move first? Travel along whichever of the two ends where the reader's code put it.
 function spinAndMove(object, p, end, f) {
@@ -155,7 +152,7 @@ const sheet = newCanvas(480, 360).getContext('2d', { willReadFrequently: true })
 function paintSheet(trace, final, from, to, raw) {
   const last = stopsOf(trace.chapter).at(-2).id;
   const layer = (id) => {
-    if (id === 'eye' || id === 'shade' || (id === last && id !== 'sides' && trace.chapter > 1)) return final;
+    if (id === 'eye' || id === 'shade' || (id === last && id !== 'sides')) return final;
     if (id === 'depth') return trace.heat ||= depthPicture(trace.big.depth || trace.thumbs.depth);
     return trace.big[id] || trace.thumbs[id];
   };
@@ -246,8 +243,8 @@ function drawJourney(s, trace, { from, to, raw, now }, more = {}) {
   const fat = small ? 1.3 : 1;
   const { object: star, corner: mark, tri, pixel } = trace.follow;
   const cam = [trace.camera.x, trace.camera.y, trace.camera.z];
-  const moved = 'view' in trace.objects[star].points || n >= 4 ? V.mix([0, 0, 0], cam, now.slide) : [0, 0, 0];
-  const eye = V.sub(n >= 4 ? cam : [0, 0, 0], moved);
+  const moved = 'view' in trace.objects[star].points || n >= 3 ? V.mix([0, 0, 0], cam, now.slide) : [0, 0, 0];
+  const eye = V.sub(n >= 3 ? cam : [0, 0, 0], moved);
   const glass = (x, y) => [eye[0] + x, eye[1] + y, eye[2] + 1];
   const floor = -1.7;
 
@@ -280,26 +277,25 @@ function drawJourney(s, trace, { from, to, raw, now }, more = {}) {
   });
   // The reader's drawing travels on the sides of its crate.
   if (trace.art && !small && now.body > 0.1) trace.objects.forEach((object, o) => {
-    if (object.model === 'crate' && !(from === 'corner' && n >= 3 && raw === 0 && o !== star)) s.art(bodies[o], n <= 5, now.body);
+    if (object.model === 'crate' && !(from === 'corner' && n >= 2 && raw === 0 && o !== star)) s.art(bodies[o], n <= 4, now.body);
   });
-  // On the glass: the zero point plus the reader's numbers. toScreen moves the zero point to the corner
-  // of the glass, so the picture only stays in its place if the numbers change just as much.
+  // On the glass: the reader's numbers, measured from its middle.
   const flats = now.flat > 0.02 && trace.objects.map((object, o) => bodies[o].map((body, i) => {
     const on = (id) => {
-      const p = id === 'view' || (id === 'corner' && n > 1) ? null : at3(flatOf(object, id), i);
+      const p = at3(flatOf(object, id), i);
       return p && [p[0] * PX, p[1] * PX];
     };
     const [p, q] = [on(from), on(to)];
     if (!q && !p) return null;
-    if (!p && q) return V.mix(body, glass(now.zx + q[0], now.zy + q[1]), f); // on its way along its line of sight
+    if (!p && q) return V.mix(body, glass(...q), f); // on its way along its line of sight
     const v = q ? V.mix(p, q, f) : p;
-    return glass(now.zx + v[0], now.zy + v[1]);
+    return glass(...v);
   }));
 
   trace.objects.forEach((object, o) => {
     const main = o === star, many = bodies[o].length > 24;
     // In local space there is one crate. The others split off from it on their way to the world.
-    const together = from === 'corner' && n >= 3 && !(main || object.model === trace.objects[star].model) ? f : 1;
+    const together = from === 'corner' && n >= 2 && !(main || object.model === trace.objects[star].model) ? f : 1;
     const alpha = now.body * together;
     const [body, color] = [bodies[o], object.color];
     if (alpha > 0.02 && object.triangles.length) {
@@ -307,25 +303,25 @@ function drawJourney(s, trace, { from, to, raw, now }, more = {}) {
       if (!own) {
         if (!small && !['floor', 'tiles'].includes(object.model)) s.shadow(body, floor - moved[1], alpha * now.grid);
         if (many && small) s.wires(body, object.edges, css(color, 0.9), 0.6, { alpha });
-        else s.solid(body, object.triangles, color, { alpha: n <= 5 ? alpha * 0.55 : alpha, edge: many ? 0.95 : 1 });
+        else s.solid(body, object.triangles, color, { alpha: n <= 4 ? alpha * 0.55 : alpha, edge: many ? 0.95 : 1 });
         if (!many) for (const [a, b] of object.edges) s.line(body[a], body[b], css(color, 1.15), fat * 1.8, { bias: 0.02, alpha });
-        if (!many && !small && n <= 5) for (const p of body) s.dot(p, 3, '#fff', { bias: 0.1, alpha });
+        if (!many && !small && n <= 4) for (const p of body) s.dot(p, 3, '#fff', { bias: 0.1, alpha });
       }
     }
     if (deep && !many && !small) for (const [a, b] of object.edges) s.line(body[a], body[b], css(color, 1.1), 1, { alpha: 0.35 * now.push, floor: true });
     if (!flats) return;
     const flat = flats[o], arrived = to === 'project' ? f : 1;
-    if (many && n > 1) s.wires(flat, object.edges, css(color), fat * 0.8, { alpha: now.flat, bias: 0.05 });
+    if (many) s.wires(flat, object.edges, css(color), fat * 0.8, { alpha: now.flat, bias: 0.05 });
     else {
       for (const [a, b] of object.edges) if (flat[a] && flat[b]) s.line(flat[a], flat[b], css(color, 1.2), fat * 1.7, { bias: 0.08, alpha: now.flat });
       flat.forEach((p, i) => {
         if (!p) return;
         const b = V.sub(body[i], eye);
-        if (n > 1 && b[2] > 0.1) {
+        if (b[2] > 0.1) {
           s.line(eye, body[i], main && i === mark ? LOOK.pink : css(color, 1.2), main && i === mark ? 2.5 : 1.1, { parts: small ? 3 : 10, alpha: now.rays * (main && i === mark ? 1 : small ? 0.3 : 0.55) });
           if (!small) s.dot(V.add(eye, b, 1 / b[2]), 5, null, { ring: css(color, 1.2), bias: 0.06, alpha: now.rays * arrived });
         }
-        s.dot(p, small ? 1.4 : n === 1 ? 3.4 : 2.7, n === 1 ? css(color) : '#fff', { bias: 0.1, alpha: now.flat });
+        s.dot(p, small ? 1.4 : 2.7, '#fff', { bias: 0.1, alpha: now.flat });
       });
     }
   });
@@ -345,7 +341,7 @@ function drawJourney(s, trace, { from, to, raw, now }, more = {}) {
 
   // ---- the three directions, drawn where the numbers are measured from
   if (now.axes > 0.02) {
-    const zero = [now.zx, now.zy, now.zz], long = mix(n >= 3 && from === 'corner' ? 1.9 : 1.5, 0.32, now.zz);
+    const zero = [0, 0, now.zz], long = mix(n >= 2 && from === 'corner' ? 1.9 : 1.5, 0.32, now.zz);
     const order = { bias: now.zz > 0.5 ? 0.12 : 0, alpha: now.axes };
     s.line(zero, V.add(zero, [long, 0, 0]), LOOK.x, fat * 2.6, order);
     s.line(zero, V.add(zero, [0, long, 0]), LOOK.y, fat * 2.6, order);
@@ -456,19 +452,18 @@ function tellStop(trace, id, pinned) {
   const v = (step) => saying(trace, step);
   if (pinned && !follow.tri && isPixelStage(id)) return `${chip(trace.rgb)}Background. All <b>${trace.asked}</b> triangles said no.`;
   switch (id) {
-    case 'shade': return `${chip((n >= 9 ? trace.plain : trace.objects[follow.object].color).map((v) => v * trace.light))}is ${chip(n >= 9 ? trace.plain : trace.objects[follow.object].color)}\u00d7 <b>${$n(trace.light, 2)}</b>. ${n >= 8 ? 'Only the pixels you can see were kept.' : `This triangle ${trace.light > 0.75 ? 'faces the sun' : trace.light > 0.21 ? 'is tilted' : 'faces away'}.`}`;
+    case 'shade': return `${chip((n >= 8 ? trace.plain : trace.objects[follow.object].color).map((v) => v * trace.light))}is ${chip(n >= 8 ? trace.plain : trace.objects[follow.object].color)}\u00d7 <b>${$n(trace.light, 2)}</b>. ${n >= 7 ? 'Only the pixels you can see were kept.' : `This triangle ${trace.light > 0.75 ? 'faces the sun' : trace.light > 0.21 ? 'is tilted' : 'faces away'}.`}`;
     case 'texture': return trace.uv ? `${chip(trace.plain)}is copied from this spot of the image.` : `The ${thing} has no image, so it keeps its one color.`;
     case 'depth': return trace.thumbs.depth.every((d) => d === Infinity) ? 'Your <code>depthBuffer</code> is still empty, so no pixel knows how far back it belongs.' : !contest?.length ? 'Nothing is painted here yet.' : contest.length > 1 ? `<b>${contest.length}</b> triangles want this pixel. ${contest.filter((k) => k.won).length ? `The one at <b class="z">${$n(contest.filter((k) => k.won).pop().depth, 1)}</b> wins.` : ''}` : `Only one triangle wants this pixel. It's <b class="z">${$n(trace.depth, 1)}</b> away.`;
-    case 'triangles': return trace.inside ? `All three sides say yes, so this pixel is painted.${contest?.length > 1 && n < 8 ? ` <b>${contest.length}</b> triangles did that, and the last one stays.` : ''}` : 'Not painted: <code>insideTriangle</code> says no.';
+    case 'triangles': return trace.inside ? `All three sides say yes, so this pixel is painted.${contest?.length > 1 && n < 7 ? ` <b>${contest.length}</b> triangles did that, and the last one stays.` : ''}` : 'Not painted: <code>insideTriangle</code> says no.';
     case 'sides': return trace.scores ? 'Is the pixel on the right of each side? <span class="y">+</span> is yes, <span class="x">\u2212</span> is no.' : 'Your <code>edge</code> will color this window.';
-    case 'screen': return n === 1 ? `Now measured from the bottom left corner: ${v('screen')}.` : `Same spot, now measured from the bottom left: ${v('screen')}.`;
-    case 'project': return 'Rings: where the lines cross the window. Dots: where your code puts them.';
+    case 'project': return n > 3 ? `Where the line to your eye crosses the window: pixel ${v('project')}.` : 'Rings: where the lines cross the window. Dots: where your code puts them.';
     case 'view': return `The world slid over, so you are at (0, 0, 0). Measured from you: ${v('view')}.`;
-    case 'world': return n >= 4 ? `Everything in its place: ${v('world')}. Drag the eye, and this doesn't change.` : `Every crate goes to its place. This corner is now at ${v('world')}.`;
-    case 'corner': return n === 1 ? `The dots, measured from the middle: ${v('corner')}.` : n === 2 ? `One corner of the crate, measured from your eye: ${v('corner')}.`
+    case 'world': return n >= 3 ? `Everything in its place: ${v('world')}. Drag the eye, and this doesn't change.` : `Every crate goes to its place. This corner is now at ${v('world')}.`;
+    case 'corner': return n === 1 ? `One corner of the crate, measured from your eye: ${v('corner')}.`
       : `It all starts with corner ${v('corner')} in the ${thing}'s own list.${thing === 'crate' ? ' Pull it.' : ''}`;
   }
-  return pinned ? `${chip(trace.rgb)}Why is this pixel this color?` : n >= 6 ? 'Drag the picture, or click one of its pixels.' : 'Drag the picture to step out of it.';
+  return pinned ? `${chip(trace.rgb)}Why is this pixel this color?` : n >= 5 ? 'Drag the picture, or click one of its pixels.' : 'Drag the picture to step out of it.';
 }
 
 // ---------- the ride itself ----------
@@ -487,7 +482,7 @@ class Ride {
     this.box = stage;
     this.look = { yaw: 0, pitch: 0 };
     this.steady = { pace: 1 };
-    state.follow = { object: 0, corner: state.chapter === 1 ? 5 : 2 };
+    state.follow = { object: 0, corner: 2 };
 
     this.holder = document.createElement('div');
     this.holder.className = 'outside';
@@ -543,7 +538,7 @@ class Ride {
         },
       },
       { // the eye, while it is still a thing in the world
-        label: 'Your eye', hide: () => !(state.chapter >= 4 && this.near('world')), get: () => [eye().x, eye().z], at: ([x, z]) => [x, eye().y, z],
+        label: 'Your eye', hide: () => !(state.chapter >= 3 && this.near('world')), get: () => [eye().x, eye().z], at: ([x, z]) => [x, eye().y, z],
         set: ([x, z]) => { state.drift = false; this.moved = true; eye().x = clamp(x, -4, 4); eye().z = clamp(z, -3, 5); },
       },
       { // the sun, on the same disc of directions as in the picture
@@ -554,7 +549,7 @@ class Ride {
     ];
   }
 
-  get canPull() { return this.state.chapter >= 3 && this.trace.objects[this.trace.follow.object].model === 'crate'; }
+  get canPull() { return this.state.chapter >= 2 && this.trace.objects[this.trace.follow.object].model === 'crate'; }
 
   // ---------- picking a pixel, and dragging the picture ----------
 
@@ -612,10 +607,10 @@ class Ride {
   ask(pixel) {
     this.stopTour();
     const n = this.state.chapter;
-    this.asked = n >= 6 ? pixel : null;
+    this.asked = n >= 5 ? pixel : null;
     if (!pixel) this.state.follow = { ...this.home };
-    else if (n >= 6) this.state.follow = { pixel };
-    else if (n !== 5) {
+    else if (n >= 5) this.state.follow = { pixel };
+    else if (n !== 4) {
       let best = Infinity;
       this.trace.objects.forEach((o, object) => {
         for (let corner = 0; corner < o.points.screen.length / 3; corner++) {
@@ -673,7 +668,7 @@ class Ride {
     this.holder.hidden = this.resting && !this.wide;
     this.box.classList.toggle('out', !this.resting);
     const need = [...new Set([Math.floor(this.s), Math.ceil(this.s)].map((i) => this.stops[i].id))];
-    this.state.big = this.resting ? [] : [...need.filter((id) => ['sides', 'triangles', 'texture'].includes(id)), ...(need.some((id) => stopHasDepth(id)) && this.state.chapter >= 8 ? ['depth'] : [])];
+    this.state.big = this.resting ? [] : [...need.filter((id) => ['sides', 'triangles', 'texture'].includes(id)), ...(need.some((id) => stopHasDepth(id)) && this.state.chapter >= 7 ? ['depth'] : [])];
     if (this.resting) { this.look = { yaw: 0, pitch: 0 }; this.steady = { pace: 1 }; }
     this.stage.dirty = true;
     this.onMove(this.s, this.resting ? null : this.id);
@@ -737,7 +732,7 @@ class Ride {
   // side at those two stops, and back again afterwards.
   standAside(dt) {
     const { state } = this, p = state.camera.position;
-    const here = state.chapter >= 4 && !this.resting && ['world', 'view'].includes(this.id);
+    const here = state.chapter >= 3 && !this.resting && ['world', 'view'].includes(this.id);
     if (here && this.home0 === undefined && Math.hypot(p.x, p.y, p.z) < 0.7 && !state.drift) this.home0 = p.x;
     if (this.home0 === undefined) return;
     if (state.push || this.moved) { this.home0 = undefined; this.moved = false; return; } // you walk yourself

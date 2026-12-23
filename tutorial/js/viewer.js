@@ -23,17 +23,17 @@ function makeViewer(canvas, state) {
   let trying = null; // code that is still being typed: it takes over once it has drawn a picture
   const moment = () => {
     const { chapter, scene, t, camera, distance, sun, follow, big, pull, things, slices } = state;
-    // From chapter 8 on, comparing means drawing everything twice, so do it in every third frame.
-    const compare = state.compare && (chapter < 8 || turn++ % 3 === 0);
+    // From chapter 7 on, comparing means drawing everything twice, so do it in every third frame.
+    const compare = state.compare && (chapter < 7 || turn++ % 3 === 0);
     return { chapter, scene, t, camera, distance, sun: sun && { ...sun, aim: undefined, move: undefined }, follow, big, pull, things, slices, compare, asks: Yours.pending(),
       was: state.was && { spots: state.was.spots, k: spring(state.was.t) }, bend: state.snap === undefined ? 1 : spring(state.snap), fill: state.fill,
-      // The drawing from chapter 1 goes on the crates when there is nothing left to compare.
-      art: state.compare ? null : Art.dots || (chapter <= 4 ? FACE : null) };
+      // The face or the reader's drawing goes on the crates when there is nothing left to compare.
+      art: state.compare ? null : Art.dots || (chapter <= 3 ? FACE : null) };
   };
   // When the code changes, the picture flies from where the old code put things to where the new code does.
   // The worker does the flying: it gets the last corners (`was`), and how far along we are.
   const depart = () => {
-    state.was = !CALM && state.chapter <= 4 && state.spots ? { spots: state.spots, t: 0 } : null;
+    state.was = !CALM && state.chapter <= 3 && state.spots ? { spots: state.spots, t: 0 } : null;
     return state.was;
   };
   const spring = (t) => 1 - Math.exp(-5 * t) * Math.cos(7 * t); // shoots past 1 a little, and settles
@@ -90,7 +90,7 @@ function makeViewer(canvas, state) {
       depart();
       Yours.changed();
       same = 0;
-      runner = new Runner(parts, { chapter: state.chapter, check, monkey: MONKEY, face: FACE, texture }, {
+      runner = new Runner(parts, { chapter: state.chapter, check, monkey: MONKEY, texture }, {
         ...on,
         frame: draw,
       });
@@ -100,7 +100,7 @@ function makeViewer(canvas, state) {
       const texture = await crateTexture;
       if (!alive) return;
       trying?.stop();
-      const mine = trying = new Runner(parts, { chapter: state.chapter, check: true, monkey: MONKEY, face: FACE, texture }, {
+      const mine = trying = new Runner(parts, { chapter: state.chapter, check: true, monkey: MONKEY, texture }, {
         log: on.log,
         checks: (checks) => { mine.checks = checks; mine.frame(moment()); },
         error: (message, line) => { if (trying === mine) { trying = null; on.broken(message, line); } else on.error(message, line); },
@@ -116,7 +116,7 @@ function makeViewer(canvas, state) {
 
 const freshState = (more) => ({ t: CALM ? 1 : 0, paused: CALM, camera: { position: { x: 0, y: 0, z: 0 } }, distance: 4, ...more });
 
-// The sun in chapter 7. In the middle it shines from behind you, at the rim from the side.
+// The sun in chapter 6. In the middle it shines from behind you, at the rim from the side.
 function addSun(stage, state) {
   const b = document.createElement('button');
   b.type = 'button';

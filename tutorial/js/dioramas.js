@@ -8,7 +8,7 @@ function parts(el, more = '') {
   return [el.children[0], el.children[1]];
 }
 
-// ---------- 2. projection ----------
+// ---------- 1. projection ----------
 
 // Put the crate in the frame. Each handle only moves it in its own direction.
 FIGURES.axes = (el) => {
@@ -213,7 +213,7 @@ FIGURES.projection = (el) => {
   say();
 };
 
-// ---------- 3. local and world ----------
+// ---------- 2. local and world ----------
 
 // A merry-go-round. Whatever stands on it goes along, and it only turns around its own middle.
 FIGURES.spin = (el) => {
@@ -380,7 +380,7 @@ FIGURES.spaces = (el) => {
   say();
 };
 
-// ---------- 4. view ----------
+// ---------- 3. view ----------
 
 // Drive the camera until the crate is where the note asks for it. Then look through the camera while something
 // moves, and say what it was. You are always wrong: the photo is the same both ways.
@@ -518,7 +518,7 @@ FIGURES.cameraLie = (el) => {
   look();
 };
 
-// ---------- 5. sides of a line ----------
+// ---------- 4. sides of a line ----------
 
 // green ahead, red behind, yellow for exactly 0
 const scoreRgb = (v) => (v > 0 ? [52, Math.min(180, 112 + v * 2.2), 84] : v < 0 ? [Math.min(205, 132 - v * 2.2), 56, 74] : [240, 190, 84]);
@@ -611,7 +611,7 @@ FIGURES.field = (el) => {
   ask(); show();
 };
 
-// ---------- 7. shading ----------
+// ---------- 6. shading ----------
 
 // A direction as two angles, so one drag of a grip can bend it: [sideways, up].
 const bent = ([a, b]) => [Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)];
@@ -706,9 +706,9 @@ FIGURES.lamp = (el) => {
   say();
 };
 
-// ---------- 8. depth ----------
+// ---------- 7. depth ----------
 
-// The monkey from chapter 7 with its broken eyes, painted triangle by triangle. No order gets it right.
+// The monkey from chapter 6 with its broken eyes, painted triangle by triangle. No order gets it right.
 // Then every pixel gets a memory, shown as a pin: the nearer, the longer. The face comes out of the screen.
 // Once the chapter is passed, the pins are the reader's own buffer, live from the viewer.
 FIGURES.depth = (el) => {
@@ -901,7 +901,7 @@ FIGURES.depth = (el) => {
   survey(); paint(false); settle();
 };
 
-// ---------- 9. texture ----------
+// ---------- 8. texture ----------
 
 const CRATE_PICTURE = Object.assign(new Image(), { src: CRATE_IMAGE });
 

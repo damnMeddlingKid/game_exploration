@@ -27,7 +27,7 @@ const Yours = {
     this.phase = phase;
     this.waiting = this.waiting.filter((w) => (w.phase <= phase ? (w.fn(), false) : true));
   },
-  pending() { return [...this.questions.values()].filter((q) => q.calls && q.answered !== q.version && (!q.ready || q.ready())).map(({ id, version, name, screen, calls }) => ({ id, version, name, screen, calls })); },
+  pending() { return [...this.questions.values()].filter((q) => q.calls && q.answered !== q.version && (!q.ready || q.ready())).map(({ id, version, name, calls }) => ({ id, version, name, calls })); },
   receive(list = []) {
     for (const { id, version, answers } of list) {
       const q = this.questions.get(id);
@@ -40,13 +40,12 @@ const Yours = {
   // ---------- for the drawings ----------
 
   when(phase, fn) { if (this.phase >= phase) fn(); else this.waiting.push({ phase, fn }); },
-  // screen: [width, height], to pretend that the screen has another size
-  ask(name, onNews, screen) {
-    const q = { id: this.questions.size, name, onNews, screen, version: 0, answered: -1, answers: null };
+  ask(name, onNews) {
+    const q = { id: this.questions.size, name, onNews, version: 0, answered: -1, answers: null };
     this.questions.set(q.id, q);
-    return (calls, on = screen) => {
-      const text = JSON.stringify([calls, on]);
-      if (text !== q.text) { Object.assign(q, { text, calls, screen: on }); q.version++; }
+    return (calls) => {
+      const text = JSON.stringify(calls);
+      if (text !== q.text) { Object.assign(q, { text, calls }); q.version++; }
       return q.answers;
     };
   },
@@ -62,7 +61,7 @@ const Yours = {
   },
 };
 
-// The picture the reader drew in chapter 1: dots measured from the middle. It is on their crates from then on.
+// The picture on the front of every crate: dots measured from its middle. Readers can draw their own on the last page.
 const Art = {
   KEY: 'rasterizer-tutorial-drawing',
   dots: null, // null: they drew nothing, so the face is used
@@ -80,7 +79,7 @@ try {
   if (Array.isArray(dots) && dots.length && dots.every((p) => Number.isFinite(p?.x) && Number.isFinite(p.y))) Art.dots = dots;
 } catch { /* same */ }
 
-// The face from chapter 1. Its last three dots are the eyes and the nose.
+// A face, for as long as they haven't. Its last three dots are the eyes and the nose.
 const FACE = [
   ...Array.from({ length: 40 }, (_, i) => ({ x: 120 * Math.cos((i / 40) * 6.2832), y: 120 * Math.sin((i / 40) * 6.2832) })),
   ...Array.from({ length: 13 }, (_, i) => ({ x: 70 * Math.cos(3.5 + i * 0.215), y: 70 * Math.sin(3.5 + i * 0.215) })),

@@ -10,7 +10,7 @@ Lessons:
 - `js/figures.js`: the parts every drawing shares: sliders, numbers to drag, dot-product bars, the notebook
 - `js/toys.js`, `js/dioramas.js`: the drawings, flat and in 3D
 - `js/stage.js`: the small 3D engine under the 3D drawings and the ride
-- `js/yours.js`: lets the drawings run on the reader's own functions, and keeps the picture from chapter 1
+- `js/yours.js`: lets the drawings run on the reader's own functions, and keeps the drawing on the crates
 
 Exercises:
 
@@ -37,6 +37,7 @@ The site is made for browsers from 2024 on. In slightly older ones it is always 
 ## Where it differs from `main.py`
 
 - y points up everywhere; the viewer flips it once when it writes a pixel
+- (0, 0) is the middle of the screen; the runtime finds the pixel
 - points are plain `{ x, y, z }` objects, with no matrices
 - the depth buffer stores distance (smaller is nearer) instead of 1 / z
 - the light comes from above

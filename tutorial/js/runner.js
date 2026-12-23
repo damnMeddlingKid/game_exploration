@@ -60,7 +60,7 @@ function say(v) {
   try { return JSON.stringify(v, (_, k) => (typeof k === 'number' && !Number.isFinite(k) ? String(k) : k)); } catch { return String(v); }
 }
 
-// parts: [{ names: ['toScreen'], code: '...', mine: true }]. `mine` marks the code in the editor.
+// parts: [{ names: ['project'], code: '...', mine: true }]. `mine` marks the code in the editor.
 // size = 4 makes a picture 4 times as wide and high: only the three constants change, the functions don't.
 function buildSource(parts, size = 1) {
   let source = `'use strict';\n${bodyOf(runtimeHead).replace(/(WIDTH|HEIGHT|ZOOM) = (\d+)/g, (_, name, n) => `${name} = ${n * size}`)}\n`;

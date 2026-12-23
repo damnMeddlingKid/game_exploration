@@ -52,11 +52,6 @@
     <div class="names">${SLICES.map((s) => `<a href="#${s.id}" aria-label="Chapter ${s.name}: ${s.words}">${s.name}</a>`).join('')}</div>
     <p class="caption" aria-hidden="true"></p>
   </div>
-</section>
-<section class="toc">
-  <h2>The eight chapters</h2>
-  <ol>${CHAPTERS.map((c) => `<li><a href="#${c.id}">${c.title}</a>${passed(c) ? ' <span class="tick">done</span>' : ''}</li>`).join('')}</ol>
-  <p>Every chapter uses the functions you wrote before it. Your code is saved in this browser.</p>
 </section>`;
     const box = main.querySelector('.slices'), canvas = box.querySelector('canvas');
     const names = [...box.querySelectorAll('a')], caption = box.querySelector('.caption');

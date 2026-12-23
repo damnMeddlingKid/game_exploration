@@ -54,7 +54,7 @@ button:disabled { opacity: .45; cursor: default }
 .hero a:not(.button) { color: #a9c9ff }
 .toc { max-width: 860px; padding: 40px max(5vw, 20px) 72px }
 .toc h2 { margin: 28px 0 12px } .toc h2:first-child { margin-top: 0 }
-.toc ol { columns: 2; column-gap: 40px; padding-left: 1.4em } .toc li { padding: 5px 0; break-inside: avoid }
+.toc li { padding: 5px 0 }
 .tick { color: var(--y); font-weight: 700; font-size: 15px }
 .mine { background: var(--deeper); color: var(--paper); padding: 16px; border-radius: 6px; margin-top: 12px; line-height: 1.55 }
 
@@ -290,7 +290,7 @@ figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about t
 .bare { --head: 56px } .bare nav { display: none } .bare .where { width: auto; display: flex; align-items: center; gap: 28px } .bare .where #menu { margin: 0 }
 
 /* the start: a picture in slices */
-.start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4vw; align-items: center; padding-block: 36px; min-height: calc(100dvh - var(--head) - 64px) }
+.start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4vw; align-items: center; padding-block: 36px; min-height: calc(100dvh - var(--head)) }
 .start::before { display: none } .start .words { width: auto }
 .slices { max-width: calc((100dvh - 210px) * 4 / 3); width: 100%; justify-self: center }
 .slices .stage canvas { cursor: ew-resize; touch-action: pan-y; image-rendering: pixelated }
@@ -339,7 +339,7 @@ figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about t
   .pages button { flex: 1; min-height: 52px; border-radius: 0; background: none; color: #cfc6e2; box-shadow: inset 0 3px transparent } .pages [aria-current=true] { color: #fff; font-weight: 700; box-shadow: inset 0 3px var(--hot) }
   body:has(#code:focus) .pages { display: none }
 
-  .hero, .start { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: 0 } .hero::before { display: none }
+  .hero, .start { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: 0 } .start { min-height: calc(100dvh - var(--head)) } .hero::before { display: none }
   .words, .start .words { display: flex; flex-direction: column; width: auto; padding: 20px 20px 32px } .hero .button { align-self: flex-start }
   .words .ride { margin: 14px 0 0 }
   .start .slices { order: -1; max-width: none; padding: 20px 20px 0 }
@@ -352,7 +352,7 @@ figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about t
   :root { --head: 96px } .bare { --head: 56px }
   header { gap: 8px; padding: 0 8px } .where { width: 66px } header .brand { display: none } #menu summary { white-space: normal; line-height: 1.2; font-size: 14px }
   nav .row { padding-top: 24px } .cell { padding: 0 5px } .cell button { max-width: 46px } .cell .name { position: absolute; top: -22px }
-  .toc ol { columns: 1 } .editor { font-size: 16px } .legend { font-size: 14px }
+  .editor { font-size: 16px } .legend { font-size: 14px }
   .slots { font-size: 14px } .scrub { min-width: 2.8em } .notebook td, .notebook th { padding-inline: 8px }
   .work { padding: 0 12px 24px } .desk, .side, .low { display: contents } .work > * > *, .side > * { order: 9 }
   .desk > .stage { order: 0; position: sticky; top: var(--head); z-index: 3; align-self: center; width: min(100% + 24px, 46vh) }

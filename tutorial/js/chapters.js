@@ -167,7 +167,7 @@ ${fig('cameraLie', 'Drive the camera until the pink crate is <span>1 to your rig
     names: ['dot', 'edge'],
     parts: { first: 3, hint: 1, done: 'Your dot knows ahead from behind.', task: `Now <code>edge</code>: green on the right of the line, red on the left. ${see('steer', 'How?')}`, second: 'const ab = { x: b.x - a.x, y: b.y - a.y }; return 0;' },
     lesson: `
-<p>Now we make things solid. Look at the picture on the right: three lines, and what is on the right of all three is a triangle. So we need code that knows <strong>left from right</strong>.</p>
+<p>Now we make things solid. Look at the picture next to the code: three lines, and what is on the right of all three is a triangle. So we need code that knows <strong>left from right</strong>.</p>
 <h2>First: ahead or behind?</h2>
 <p>That's easier, and one small turn makes it left or right. You stand at <b>a</b> and look toward <b>b</b>. Every square has a score for how far ahead of you it is.</p>
 ${fig('field', 'Drag p around, and find three squares with a 0: not ahead, and not behind.')}
@@ -252,7 +252,7 @@ ${fig('tilt', 'Drag the yellow arrow. Make the tile as bright as you can, then a
 ${fig('lamp', 'Turn the room light down, until you see the shape best.')}
 <p>That's the whole rule: 0.2, plus 0.8 times <code>facing</code>. One catch: the sun never takes light away. So a score below 0 counts as 0, and <code>Math.max(0, facing)</code> does that.</p>
 <h2>Your turn</h2>
-<p>Finish <code>brightness</code>. Your <code>dot</code> only knows x and y, so write out all three parts here: x, y and ${Z('z')}. You can drag the sun on the right, too.</p>`,
+<p>Finish <code>brightness</code>. Your <code>dot</code> only knows x and y, so write out all three parts here: x, y and ${Z('z')}. You can drag the sun in the picture next to the code, too.</p>`,
     starter: `function brightness(normal, toLight) {
   // TODO: work out facing, with x, y and z.
   // Then return the light from the room plus the light from the sun.

@@ -94,7 +94,7 @@ class Strip {
     this.move(ride.s, null);
     this.measure();
     const here = this.row.querySelector('.hole');
-    if (here && !document.startViewTransition) { here.classList.add('opens'); here.onanimationend = () => { here.classList.remove('opens'); this.measure(); }; }
+    if (here && !MELTS) { here.classList.add('opens'); here.onanimationend = () => { here.classList.remove('opens'); this.measure(); }; }
   }
 
   // One small picture per frame is enough to keep them all alive.

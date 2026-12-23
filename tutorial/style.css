@@ -35,6 +35,10 @@ i.key { color: #ff9cc4; font-style: normal } i.num { color: #ffcf8a; font-style:
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 20px; overflow-x: clip; background: var(--deep); color: var(--paper); padding: 0 16px; height: var(--head) }
 .brand { display: block; color: inherit; font-size: 16px; font-weight: 700; text-decoration: none }
 
+/* fingers: no zooming on a double tap, no text selected by dragging, no menu on a long press */
+body { touch-action: manipulation }
+button, summary, .button, .names, .stage, .stage3d, .toy, .controls, .ride { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+
 /* buttons */
 button, .button { font: inherit; cursor: pointer; border: 0; border-radius: 6px }
 .button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; background: var(--hot); color: #2a0615; font-weight: 700; text-decoration: none }
@@ -44,7 +48,7 @@ button, .button { font: inherit; cursor: pointer; border: 0; border-radius: 6px 
 button:disabled { opacity: .45; cursor: default }
 
 /* start and finish */
-.hero { position: relative; min-height: min(660px, calc(100vh - var(--head) - 40px)); overflow: hidden; background: var(--deep); color: var(--paper); padding: 48px max(5vw, 20px) }
+.hero { position: relative; min-height: min(660px, calc(100dvh - var(--head) - 40px)); overflow: hidden; background: var(--deep); color: var(--paper); padding: 48px max(5vw, 20px) }
 .hero h1 { font-size: clamp(34px, 4.4vw, 52px); line-height: 1.05; margin: 0 0 20px; text-wrap: balance }
 .hero p { max-width: 34em; margin: 0 0 16px }
 .hero a:not(.button) { color: #a9c9ff }
@@ -63,13 +67,13 @@ article p, article ul, article ol { margin: 0 0 16px } article li { margin-botto
 .use { white-space: pre-wrap; background: var(--soft); padding: 14px 16px; border-radius: 6px; line-height: 1.6; margin: 0 0 16px }
 .aside { border-top: 1px solid var(--rule); padding-top: 14px; color: var(--dim); font-size: 16px }
 
-.work { scroll-margin-top: -16px; container-type: inline-size; background: var(--deep); color: var(--paper); position: sticky; top: var(--head); height: calc(100vh - var(--head)); display: flex; flex-direction: column }
+.work { scroll-margin-top: -16px; container-type: inline-size; background: var(--deep); color: var(--paper); position: sticky; top: var(--head); height: calc(100dvh - var(--head)); display: flex; flex-direction: column }
 .stage { position: relative }
 .stage canvas { display: block; width: 100%; height: auto; background: #302844; border-radius: 6px }
 .flag { position: absolute; left: 10px; top: 10px; margin: 0; background: var(--hot); color: #2a0615; font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 4px }
 
 .editor { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--deeper); font: 14px/1.5 var(--mono); padding: 10px 0; overflow: hidden }
-.gutter { padding: 0 10px 0 12px; color: #9488ae; text-align: right; user-select: none }
+.gutter { padding: 0 10px 0 12px; color: #9488ae; text-align: right; -webkit-user-select: none; user-select: none }
 .gutter span { display: block } .gutter .bad { background: #c8371f; color: #fff; margin: 0 -6px; padding: 0 6px; border-radius: 3px }
 .code { display: grid; overflow-x: auto } .code > * { grid-area: 1 / 1; font: inherit; margin: 0; padding: 0 16px 0 4px; white-space: pre; tab-size: 2 }
 .code pre { overflow: visible; min-width: max-content; color: #f0ebf8 }
@@ -92,7 +96,7 @@ figcaption { font-weight: 700; line-height: 1.45; margin-bottom: 10px }
 
 /* 3D stages */
 .stage3d { position: relative; border-radius: 8px; overflow: hidden; background: var(--deep); touch-action: pan-y }
-.stage3d canvas { display: block; width: 100%; height: auto; cursor: grab; user-select: none } .stage3d canvas:active { cursor: grabbing }
+.stage3d canvas { display: block; width: 100%; height: auto; cursor: grab; -webkit-user-select: none; user-select: none } .stage3d canvas:active { cursor: grabbing }
 .stage3d canvas:focus-visible { outline-offset: -3px }
 .grip { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; background: none; touch-action: none; cursor: grab }
 .grip:active { cursor: grabbing }
@@ -111,7 +115,7 @@ html { scroll-padding-top: calc(var(--head) + 16px) }
 #menu ol { position: absolute; left: -8px; top: 42px; margin: 0; padding: 8px 8px 8px 38px; width: 320px; background: var(--deeper); border-radius: 8px; box-shadow: 0 8px 30px #0008; font-size: 16px }
 #menu li { color: #a79fc2 } #menu li a { display: block; padding: 8px; color: var(--paper); text-decoration: none; border-radius: 5px } #menu li a:hover, #menu [aria-current] { background: #40345e }
 #menu .tick { color: #6fd388 }
-nav { position: relative; flex: 1; margin: 0; height: 100%; overflow: visible; touch-action: none; user-select: none; cursor: grab } nav:active { cursor: grabbing }
+nav { position: relative; flex: 1; margin: 0; height: 100%; overflow: visible; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab } nav:active { cursor: grabbing }
 nav .row { display: flex; justify-content: center; align-items: flex-start; width: 100%; height: 100%; padding-top: 6px }
 .flow { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none }
 .cell { position: relative; flex: 0 1 112px; padding: 0 9px; display: flex; flex-direction: column; align-items: center }
@@ -154,14 +158,14 @@ header .x, .ride .x { color: #ff8a70 } header .y, .ride .y { color: #6fd388 } he
 .part { min-height: 17.5em; font-size: 13px; line-height: 1.5; padding: 14px 16px; border-radius: 6px; background: #1d1829cc } .part.comes { animation: comes .5s } @keyframes comes { from { opacity: 0; transform: translateX(-14px) } }
 
 /* toys: always on a dark stage, like the viewer */
-.toy { position: relative; background: linear-gradient(#2a2140, #1f1931); border-radius: 8px; overflow: hidden; touch-action: pan-y; user-select: none; cursor: grab }
+.toy { position: relative; background: linear-gradient(#2a2140, #1f1931); border-radius: 8px; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab }
 .toy:active { cursor: grabbing }
 .toy canvas { display: block; width: 100%; height: 100% }
 .handle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; background: none; border-radius: 50%; touch-action: none; cursor: inherit }
 .fresh .handle::before, .fresh .grip::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid #fff; animation: ping 1.8s ease-out infinite }
 @keyframes ping { from { transform: scale(.6); opacity: .9 } to { transform: scale(1.5); opacity: 0 } }
 .slots { font: 700 17px/1.4 var(--mono); text-align: center; margin: 12px 0 0 !important }
-.scrub { display: inline-block; min-width: 3.2em; padding: 7px 6px; border-radius: 6px; background: var(--soft); border-bottom: 3px dotted var(--hot); color: var(--ink); cursor: ew-resize; touch-action: none; user-select: none; font-variant-numeric: tabular-nums }
+.scrub { display: inline-block; min-width: 3.2em; padding: 7px 6px; border-radius: 6px; background: var(--soft); border-bottom: 3px dotted var(--hot); color: var(--ink); cursor: ew-resize; touch-action: none; -webkit-user-select: none; user-select: none; font-variant-numeric: tabular-nums }
 .tall { min-height: 3.2em }
 .controls .small[aria-pressed=true] { background: var(--y); color: var(--bg) }
 .tug { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; align-items: center; margin-top: 10px; font-size: 15px; font-variant-numeric: tabular-nums }
@@ -285,18 +289,18 @@ figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about t
 .bare { --head: 56px } .bare nav { display: none } .bare .where { width: auto; display: flex; align-items: center; gap: 28px } .bare .where #menu { margin: 0 }
 
 /* the start: a picture in slices */
-.start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4vw; align-items: center; padding-block: 36px; min-height: calc(100vh - var(--head) - 64px) }
+.start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4vw; align-items: center; padding-block: 36px; min-height: calc(100dvh - var(--head) - 64px) }
 .start::before { display: none } .start .words { width: auto }
-.slices { max-width: calc((100vh - 210px) * 4 / 3); width: 100%; justify-self: center }
+.slices { max-width: calc((100dvh - 210px) * 4 / 3); width: 100%; justify-self: center }
 .slices .stage canvas { cursor: ew-resize; touch-action: pan-y; image-rendering: pixelated }
 .names { display: flex; margin-top: 10px }
-.names a { flex: 1 1 0; min-height: 44px; padding: 4px 6px; color: #cfc6e2; text-decoration: none; text-align: center; white-space: nowrap; overflow: hidden; border-radius: 6px }
-.hero .names a { color: #cfc6e2 } .names a:hover, .hero .names a.open { color: #fff }
-.names b { font-size: 18px } @media (min-width: 961px) { .names a:first-child b::before { content: 'Ch. ' } } .names span { font-size: 16px; opacity: 0; transition: opacity .2s; display: inline-block; width: 0 } .names .open span { opacity: 1; width: auto; margin-left: 8px }
+.names a { flex: 1 1 0; min-height: 44px; padding: 6px 0; font-size: 18px; font-weight: 700; text-decoration: none; text-align: center; border-radius: 6px }
+.hero .names a { color: #b0a5c9; transition: color .3s, background .3s } .hero .names a:is(:hover, .open) { color: #fff; background: #40345e }
+.hero .caption { margin: 8px 0 0; text-align: center; color: #fff; min-height: 1.6em }
 
 /* the finish: a scene to play with */
 .finish { padding-top: 32px } .finish h1 { font-size: clamp(28px, 2.9vw, 42px); margin-bottom: 12px }
-.finish .wide { bottom: auto; height: min(660px, calc(100vh - var(--head) - 40px)) }
+.finish .wide { bottom: auto; height: min(660px, calc(100dvh - var(--head) - 40px)) }
 .things { position: absolute; z-index: 2; pointer-events: none } .things > * { pointer-events: auto }
 .away .things, .away .play, .hero:not(.away) :is(.stop, .tour) { display: none }
 .thing { position: absolute; padding: 0; background: none; border-radius: 10px; cursor: grab; touch-action: none } .thing:active { cursor: grabbing }
@@ -328,7 +332,7 @@ figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about t
 
 @media (max-width: 960px) {
   .chapter { grid-template-columns: minmax(0, 1fr); overflow-anchor: none } article { padding-bottom: 32px }
-  .work { position: static; height: auto; min-height: calc(100vh - var(--head)); overflow-x: clip; padding-bottom: calc(76px + env(safe-area-inset-bottom)); container-type: normal } .low { overflow: visible }
+  .work { position: static; height: auto; min-height: calc(100dvh - var(--head)); overflow-x: clip; padding-bottom: calc(76px + env(safe-area-inset-bottom)); container-type: normal } .low { overflow: visible }
   .desk { position: sticky; top: var(--head); z-index: 3; background: var(--deep); grid-template-columns: minmax(0, min(62%, 45vh * 4 / 3)) minmax(0, 1fr) }
   .pages { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--deep); box-shadow: 0 -1px #6d5f91 }
   .pages button { flex: 1; min-height: 52px; border-radius: 0; background: none; color: #cfc6e2; box-shadow: inset 0 3px transparent } .pages [aria-current=true] { color: #fff; font-weight: 700; box-shadow: inset 0 3px var(--hot) }
@@ -347,7 +351,7 @@ figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about t
   :root { --head: 96px } .bare { --head: 56px }
   header { gap: 8px; padding: 0 8px } .where { width: 66px } header .brand { display: none } #menu summary { white-space: normal; line-height: 1.2; font-size: 14px }
   nav .row { padding-top: 24px } .cell { padding: 0 5px } .cell button { max-width: 46px } .cell .name { position: absolute; top: -22px }
-  .names a { padding-inline: 0 }   .toc ol { columns: 1 } .editor { font-size: 16px } .legend { font-size: 14px }
+  .toc ol { columns: 1 } .editor { font-size: 16px } .legend { font-size: 14px }
   .slots { font-size: 14px } .scrub { min-width: 2.8em } .notebook td, .notebook th { padding-inline: 8px }
   .work { padding: 0 12px 24px } .desk, .side, .low { display: contents } .work > * > *, .side > * { order: 9 }
   .desk > .stage { order: 0; position: sticky; top: var(--head); z-index: 3; align-self: center; width: min(100% + 24px, 46vh) }
@@ -375,3 +379,4 @@ figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about t
 .things .grip { z-index: 2100 } /* the sun stays within reach of the buttons */
 .finish .part { white-space: pre-wrap }
 [data-broken] .chips { display: none }
+@media (pointer: coarse) { .editor { font-size: 16px } } /* iOS zooms in on anything smaller */

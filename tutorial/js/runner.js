@@ -41,6 +41,19 @@ function watched(code) {
   try { new Function(out); return out; } catch { return code; } // this only reads it, nothing runs
 }
 
+// Safari has its own words for the same mistakes.
+const inPlainWords = (message) => (/Assignment to constant|assign to readonly property/.test(message) ? 'A const can\'t change. Use let instead.'
+  : message.replace(/Can't find variable: (\w+)/, '$1 is not defined'));
+
+// Safari hides what went wrong in a worker behind "Script error". So read the code once more, here, to find the mistake.
+function mistakeIn(code) {
+  const read = (text) => { try { new Function(text); } catch (e) { return e; } return null; }; // this only reads it, nothing runs
+  const e = read(code);
+  if (e?.name !== 'SyntaxError') return null;
+  const line = e.line - read(')').line + 1; // Safari counts from a few lines higher
+  return { text: `SyntaxError: ${e.message}`, line: line >= 1 && line <= code.split('\n').length ? line : null };
+}
+
 // What console.log shows for a value. JSON alone would turn NaN into null.
 function say(v) {
   if (typeof v !== 'object' || v === null) return String(v);
@@ -61,11 +74,11 @@ function buildSource(parts, size = 1) {
   let mineStart = 0;
   let mineEnd = 0;
   parts.forEach(({ names, code, mine }, i) => {
-    source += `const __part${i} = (function () {\n`;
+    source += `let __part${i};\ntry { __part${i} = (function () {\n`;
     if (mine) mineStart = source.split('\n').length;
     source += mine ? watched(code) : code;
     if (mine) mineEnd = source.split('\n').length;
-    source += `\nreturn { ${names.map((n) => `${n}: typeof ${n} === 'function' ? ${n} : undefined`).join(', ')} };\n})();\n`;
+    source += `\nreturn { ${names.map((n) => `${n}: typeof ${n} === 'function' ? ${n} : undefined`).join(', ')} };\n})(); } catch (e) { self.postMessage({ type: 'error', message: String(e?.message || e), stack: String(e?.stack || '') }); throw e; }\n`;
     source += names.map((n) => `var ${n} = __part${i}.${n};\n`).join('');
   });
   return { source: source + bodyOf(runtimeTail), mineStart, mineEnd };
@@ -87,8 +100,9 @@ class Runner {
       e.preventDefault();
       // The browser reports a missing bracket past the end of the reader's code.
       const inside = e.lineno >= mineStart && e.lineno <= mineEnd;
-      const line = inside ? e.lineno - mineStart + 1 : null;
-      const text = String(e.message).replace(/^Uncaught /, '');
+      const hidden = (!e.message || /^Script error/.test(e.message)) && (mistakeIn(parts.find((p) => p.mine)?.code || '') || { text: 'SyntaxError: The code can\'t be read', line: null });
+      const line = hidden ? hidden.line : inside ? e.lineno - mineStart + 1 : null;
+      const text = hidden ? hidden.text : String(e.message).replace(/^Uncaught /, '');
       this.fail(line || !text.includes('SyntaxError') ? text : `${text}. Check that every { and ( has a matching } and ).`, line);
     };
     this.send({ type: 'start', ...start });

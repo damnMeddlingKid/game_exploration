@@ -152,6 +152,7 @@ class Stage {
     b.addEventListener('pointerdown', (e) => {
       b.setPointerCapture(e.pointerId);
       this.hold();
+      if (!this.c) this.paint(); // touched before it was ever drawn
       const [x, y] = this.screen(this.cam(grip.at(grip.get())));
       held = { camera: this.c, dx: x - e.clientX, dy: y - e.clientY };
     });

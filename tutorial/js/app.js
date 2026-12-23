@@ -49,7 +49,8 @@
   </div>
   <div class="slices">
     <div class="stage"><canvas width="480" height="360" role="img" aria-label="A monkey head and two crates on a checkered floor. From left to right it turns from lines into a finished picture."></canvas></div>
-    <div class="names">${SLICES.map((s) => `<a href="#${s.id}" aria-label="Chapter ${s.name}: ${s.words}"><b>${s.name}</b> <span>${s.words}</span></a>`).join('')}</div>
+    <div class="names">${SLICES.map((s) => `<a href="#${s.id}" aria-label="Chapter ${s.name}: ${s.words}">${s.name}</a>`).join('')}</div>
+    <p class="caption" aria-hidden="true"></p>
   </div>
 </section>
 <section class="toc">
@@ -58,12 +59,12 @@
   <p>Every chapter uses the functions you wrote before it. Your code is saved in this browser.</p>
 </section>`;
     const box = main.querySelector('.slices'), canvas = box.querySelector('canvas');
-    const names = [...box.querySelectorAll('a')];
+    const names = [...box.querySelectorAll('a')], caption = box.querySelector('.caption');
     const state = freshState({ chapter: 9, scene: 'everything', slices: [] });
     const viewer = makeViewer(canvas, state);
     Object.assign(state.camera.position, { y: 0.15, z: 1 });
     const wide = SLICES.map(() => 1);
-    let open = null, look = null, clock = 0;
+    let open = null, look = null, clock = 0, lit = null;
     const edges = () => { const sum = wide.reduce((a, b) => a + b); let x = 0; return [0, ...wide.map((w) => (x += (w / sum) * 480))].map(Math.round); };
     const point = (e) => {
       const r = canvas.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 480;
@@ -73,13 +74,18 @@
     canvas.addEventListener('pointerdown', (e) => canvas.setPointerCapture(e.pointerId));
     canvas.addEventListener('pointermove', point);
     canvas.addEventListener('pointerdown', point);
-    canvas.addEventListener('pointerleave', () => { open = look = null; });
+    canvas.addEventListener('pointerleave', (e) => { look = null; if (e.pointerType !== 'touch') open = null; }); // a finger leaves its slice open
     names.forEach((a, i) => { for (const [type, v] of [['pointerenter', i], ['focus', i], ['pointerleave', null], ['blur', null]]) a.addEventListener(type, () => { open = v; }); });
     state.update = (dt) => {
       clock += dt;
-      // Left alone, the slices open one after another.
-      const show = open ?? (CALM || clock < 2.5 ? null : Math.floor((clock - 2.5) / 1.8) % 7);
-      wide.forEach((w, i) => { wide[i] = glide(w, i === show ? 9 : 1, dt, 5); names[i].style.flexGrow = wide[i]; names[i].classList.toggle('open', i === show); });
+      // The slices only move when you point at them. Left alone, just the titles light up, one after another.
+      const show = open ?? (CALM ? 0 : Math.floor(clock / 2.2) % 5);
+      wide.forEach((w, i) => { wide[i] = glide(w, i === open ? 9 : 1, dt, 5); });
+      if (show !== lit) {
+        lit = show;
+        names.forEach((el, i) => el.classList.toggle('open', i === show));
+        caption.textContent = `${show ? 'Chapter' + (show === 1 ? 's' : '') : 'Chapters'} ${SLICES[show].name}: ${SLICES[show].words.toLowerCase()}`;
+      }
       const p = state.camera.position;
       p.x = glide(p.x, look ? look.x : 0, dt, 3);
       p.y = glide(p.y, 0.15 + (look ? look.y * 0.5 : 0), dt, 3);
@@ -459,9 +465,9 @@
         error: (message, line) => {
           editor.mark(line);
           pour(line || 1);
+          message = inPlainWords(message);
           const lone = message.match(/^([xyz]) is not defined/);
           if (lone) message += `. Did you mean point.${lone[1]}?`;
-          if (/^(TypeError: )?Assignment to constant/.test(message)) message = 'A const can\'t change. Use let instead.';
           if (!playing()) setMood('wrong'); else work.toggleAttribute('data-broken', true);
           message = message.replace(/^SyntaxError: /, '');
           say(`<p class="error"><b>${line ? `Line ${line}:` : "That didn't work."}</b> ${escapeHtml(message)}</p>`);
@@ -543,7 +549,7 @@
       else if (bonus && state.scene === bonus.scene) showScene(view.passScene || view.scenes[0][0]);
       editor.show(w.code);
       logs = [];
-      viewer.load(parts(w.code), false, { error: (message) => say(escapeHtml(message)) });
+      viewer.load(parts(w.code), false, { error: (message) => say(escapeHtml(inPlainWords(message))) });
       setFlag(w.question[0].toUpperCase() + w.question.slice(1));
       pour();
       say(w.said + (w.ours ? ' <small>Shown in our version of the code.</small>' : ''));
@@ -652,7 +658,7 @@
   function route() {
     stopPage();
     stopPage = () => {};
-    const id = location.hash.slice(1);
+    const id = page;
     const c = CHAPTERS.find((k) => k.id === id);
     menu.innerHTML = `<summary>${c ? `Chapter ${CHAPTERS.indexOf(c) + 1} of ${CHAPTERS.length}` : 'Chapters'}</summary><ol>${CHAPTERS.map((k) => `<li><a href="#${k.id}" ${k === c ? 'aria-current="page"' : ''}>${k.title}${passed(k) ? ' <span class="tick">done</span>' : ''}</a></li>`).join('')}</ol>`;
     menu.open = false;
@@ -665,19 +671,33 @@
 
   // Going on is a move along the machine: the pieces slide apart to open the next gap, and the picture
   // you just made melts into the next problem (see "from page to page" in style.css).
-  let here = 0;
+  let page = location.hash.slice(1), here = 0;
   function turnPage() {
-    const at = ['', ...CHAPTERS.map((c) => c.id), 'finish'].indexOf(location.hash.slice(1));
+    const at = ['', ...CHAPTERS.map((c) => c.id), 'finish'].indexOf(page);
     document.documentElement.classList.toggle('back', at < here);
     here = at;
-    if (CALM || !document.startViewTransition || document.hidden) return route();
+    if (CALM || !MELTS || document.hidden) return route();
     const wait = new Promise((done) => { setTimeout(done, 450); });
     const turn = document.startViewTransition(() => Promise.race([route(), wait]));
     for (const step of [turn.ready, turn.finished]) step.catch(() => {}); // the next one came too soon
   }
+  // Links turn the page themselves. The address only follows, because inside another page it may not change at all.
+  function turnTo(id) {
+    if (id === page) return;
+    page = id;
+    turnPage();
+    try { location.hash = id; } catch { /* the page still turned */ }
+  }
+  addEventListener('hashchange', () => turnTo(location.hash.slice(1)));
+  addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="#"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    menu.open = false;
+    turnTo(a.getAttribute('href').slice(1));
+  });
 
   addEventListener('pointerdown', (e) => { if (!menu.contains(e.target)) menu.open = false; });
-  addEventListener('hashchange', turnPage);
-  here = CHAPTERS.findIndex((c) => c.id === location.hash.slice(1)) + 1;
+  here = CHAPTERS.findIndex((c) => c.id === page) + 1;
   route();
 }

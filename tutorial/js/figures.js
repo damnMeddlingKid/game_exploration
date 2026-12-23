@@ -2,6 +2,23 @@
 // Each drawing is FIGURES.name(element). The 3D ones are in dioramas.js, the flat ones in toys.js.
 
 const FIGURES = {};
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+// Pages melt into each other, except in Safari and everything on iOS, where that can leave the page stuck.
+const MELTS = Boolean(document.startViewTransition) && !('GestureEvent' in window);
+
+// On iOS a tap first pretends to be a mouse. If anything on the page moves at that moment, as it does all the time
+// here, the click never comes. So a tap makes its own click.
+{
+  let tap = null;
+  addEventListener('touchstart', (e) => { const [t] = e.touches; tap = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: e.timeStamp, el: e.target.closest?.('button, summary, canvas, a[href^="#"]') } : null; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    const [t] = e.changedTouches, { el } = tap || {};
+    if (!el?.isConnected || el.disabled || !e.cancelable || e.timeStamp - tap.at > 800 || Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 10) return;
+    e.preventDefault();
+    if (document.activeElement?.tagName === 'TEXTAREA' && !el.closest('.editor')) document.activeElement.blur(); // away with the keyboard
+    e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY }));
+  }, { passive: false });
+}
 const $n = (n, digits = 2) => String(Number(n.toFixed(digits))).replace('-', '\u2212');
 
 const slider = (id, label, min, max, step, value) =>

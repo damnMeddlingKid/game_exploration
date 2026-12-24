@@ -1,0 +1,379 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #17131f);
+  --ink: light-dark(#201a2b, #ece8f3);
+  --dim: light-dark(#655d74, #a79fb8);
+  --soft: light-dark(#ece9f1, #2c2539);
+  --rule: light-dark(#d6d1df, #3b3349);
+  --deep: #2a2140;          /* header and work area */
+  --deeper: #1d1829;        /* the picture itself */
+  --paper: #f4f0fa;
+  --pink: light-dark(#d02a72, #ff77ae);
+  --hot: #ff5c9d;
+  --x: light-dark(#c8371f, #ff8a70);
+  --y: light-dark(#23803a, #6fd388);
+  --z: light-dark(#2160cf, #82b1ff);
+  --head: 48px;             /* how high the row on top is */
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+[hidden] { display: none !important }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif; overflow-x: clip }
+a { color: var(--z) }
+b.x, .x { color: var(--x) } b.y, .y { color: var(--y) } b.z, .z { color: var(--z) } .pink { color: var(--pink) }
+:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px }
+code, pre, .editor { font-variant-ligatures: none }
+code, pre { font-family: var(--mono); font-size: .86em }
+code { overflow-wrap: anywhere; background: var(--soft); padding: .1em .3em; border-radius: 3px }
+pre { overflow-x: auto; margin: 0 }
+i.com { color: #a99cc4; font-style: normal } i.str { color: #9fe0b1; font-style: normal }
+i.key { color: #ff9cc4; font-style: normal } i.num { color: #ffcf8a; font-style: normal }
+
+/* header */
+header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px; background: var(--deep); color: var(--paper); padding: 0 16px; height: var(--head); overflow-x: clip }
+.brand { display: block; color: inherit; font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap }
+
+/* fingers: no zooming on a double tap, no text selected by dragging, no menu on a long press */
+body { touch-action: manipulation }
+button, summary, .button, .names, .stage, .stage3d, .toy, .controls, .ride { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+
+/* buttons */
+button, .button { font: inherit; cursor: pointer; border: 0; border-radius: 6px }
+.button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; background: var(--hot); color: #2a0615; font-weight: 700; text-decoration: none }
+.button:hover { background: #ff7fb2 }
+.small { min-height: 44px; padding: 6px 14px; font-size: 15px; background: var(--soft); color: var(--ink) }
+.small:hover { background: var(--rule) }
+button:disabled { opacity: .45; cursor: default }
+
+/* start and finish */
+.hero { position: relative; min-height: min(660px, calc(100dvh - var(--head) - 40px)); overflow: hidden; background: var(--deep); color: var(--paper); padding: 48px max(5vw, 20px) }
+.hero h1 { font-size: clamp(34px, 4.4vw, 52px); line-height: 1.05; margin: 0 0 20px; text-wrap: balance }
+.hero p { max-width: 34em; margin: 0 0 16px }
+.hero a:not(.button) { color: #a9c9ff }
+.toc { max-width: 860px; padding: 40px max(5vw, 20px) 72px }
+.toc h2 { margin: 28px 0 12px } .toc h2:first-child { margin-top: 0 }
+.toc li { padding: 5px 0 }
+.tick { color: var(--y); font-weight: 700; font-size: 15px }
+.mine { background: var(--deeper); color: var(--paper); padding: 16px; border-radius: 6px; margin-top: 12px; line-height: 1.55 }
+
+/* chapter */
+.chapter { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; overflow-anchor: none; min-height: calc(100dvh - var(--head)) }
+article { padding: 24px clamp(20px, 4vw, 64px) 40px; max-width: 900px; margin-inline: auto; width: 100% }
+article h1 { font-size: 32px; line-height: 1.15; margin: 0 0 16px; text-wrap: balance }
+article h2 { font-size: 24px; line-height: 1.2; margin: 40px 0 10px }
+article p, article ul, article ol { margin: 0 0 16px } article li { margin-bottom: 6px }
+.use { white-space: pre-wrap; background: var(--soft); padding: 14px 16px; border-radius: 6px; line-height: 1.6; margin: 0 0 16px }
+.aside { border-top: 1px solid var(--rule); padding-top: 14px; color: var(--dim); font-size: 16px }
+
+
+/* the result: always in sight, on the right */
+.result { grid-column: 2; grid-row: 1 / 3; align-self: start; position: sticky; top: var(--head); height: calc(100dvh - var(--head)); display: flex; flex-direction: column; justify-content: safe center; gap: 14px; padding: 16px 20px; background: var(--deep); color: var(--paper) }
+.result .stage { flex: none; align-self: center; width: min(100%, (100dvh - var(--head) - 150px) * 4 / 3) }
+.under { flex: none; min-height: 88px; display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: 6px 16px }
+.now { margin: 0; flex: 1 1 14em; line-height: 1.45; text-wrap: pretty }
+.down { margin-left: auto } .down::after { content: ' \2193' } [data-coding] .down { display: none }
+
+/* the code: the end of the lesson */
+.low { grid-column: 1; background: var(--deep); color: var(--paper); padding: 20px clamp(16px, 2.6vw, 40px) 40px; container-type: inline-size }
+.pair:has(.squares) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(38%, 380px)); gap: 20px; align-items: start }
+@container (max-width: 640px) { .pair:has(.squares) { grid-template-columns: minmax(0, 1fr) } .squares { order: -1; width: min(100%, 420px); justify-self: center } }
+
+.stage { position: relative }
+.stage canvas { display: block; width: 100%; height: auto; background: #302844; border-radius: 6px }
+.flag { position: absolute; left: 10px; top: 10px; margin: 0; background: var(--hot); color: #2a0615; font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 4px }
+
+.editor { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--deeper); font: 14px/1.5 var(--mono); padding: 10px 0; overflow: hidden }
+.gutter { padding: 0 10px 0 12px; color: #9488ae; text-align: right; -webkit-user-select: none; user-select: none }
+.gutter span { display: block } .gutter .bad { background: #c8371f; color: #fff; margin: 0 -6px; padding: 0 6px; border-radius: 3px }
+.code { display: grid; overflow-x: auto } .code > * { grid-area: 1 / 1; font: inherit; margin: 0; padding: 0 16px 0 4px; white-space: pre; tab-size: 2 }
+.code pre { overflow: visible; min-width: max-content; color: #f0ebf8 }
+.code textarea { border: 0; background: none; color: transparent; caret-color: #fff; resize: none; overflow: hidden; outline: none; width: 100% }
+.code textarea::selection { background: #6b5a9c88 }
+.editor:focus-within { box-shadow: 0 0 0 2px #8f7cc4 }
+
+.work .small { background: #40345e; color: var(--paper) } .work .small:hover { background: #51437a }
+.hint b { color: #ffcf8a; margin-right: 6px }
+.solution { background: var(--deeper); padding: 14px 16px; border-radius: 6px; margin: 10px 0; line-height: 1.55 }
+.logs { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--deeper); padding: 10px 14px; border-radius: 6px }
+
+/* figures */
+figure { max-width: calc((100dvh - var(--head) - 150px) * 1.5); margin: 20px auto 24px; padding: 0; scroll-margin-top: calc(var(--head) + 12px) }
+figcaption { font-weight: 700; line-height: 1.45; margin-bottom: 10px }
+.readout { font-size: 16px; margin: 8px 0 0 !important; text-align: center; font-variant-numeric: tabular-nums }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 8px }
+.slider { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; min-height: 44px; font-size: 15px }
+.slider input { flex: 1; accent-color: var(--hot); height: 32px }
+
+/* 3D stages */
+.stage3d { position: relative; border-radius: 8px; overflow: hidden; background: var(--deep); touch-action: pan-y }
+.stage3d canvas { display: block; width: 100%; height: auto; cursor: grab; -webkit-user-select: none; user-select: none } .stage3d canvas:active { cursor: grabbing }
+.stage3d canvas:focus-visible { outline-offset: -3px }
+.grip { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; background: none; touch-action: none; cursor: grab }
+.grip:active { cursor: grabbing }
+.grip::before { content: ''; position: absolute; inset: 5px; border: 2px solid #fff; border-radius: 50%; opacity: .55; transition: .15s }
+.grip:hover::before, .grip:active::before { inset: 0; opacity: 1; background: #ffffff22 }
+.looks { gap: 6px } .looks span, .hold span { font-size: 15px; color: var(--dim) }
+.hold { gap: 6px } .hold [aria-pressed=true] { background: var(--ink); color: var(--bg) }
+.patch { display: inline-block; width: 34px; height: 22px; border-radius: 4px; vertical-align: -5px }
+
+/* the row on top: the names of the pieces, and a rail under them */
+html { scroll-padding-top: calc(var(--head) + 16px) }
+.where { flex: none; display: flex; align-items: center; gap: 16px; line-height: 1.2 }
+#menu { position: relative; z-index: 2 }
+#menu summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 15px; color: #cfc6e2; list-style: none; white-space: nowrap }
+#menu summary::after { content: '\25be' } #menu summary::-webkit-details-marker { display: none } #menu summary:hover { color: #fff }
+#menu ol { position: absolute; left: -8px; top: 44px; margin: 0; padding: 8px 8px 8px 38px; width: 320px; background: var(--deeper); border-radius: 8px; box-shadow: 0 8px 30px #0008; font-size: 16px }
+#menu li { color: #a79fc2 } #menu li a { display: block; padding: 8px; color: var(--paper); text-decoration: none; border-radius: 5px } #menu li a:hover, #menu [aria-current] { background: #40345e }
+#menu .tick { color: #6fd388 }
+nav { position: relative; flex: 1; margin: 0; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none }
+nav .row { display: flex; height: 100% }
+.flow { position: absolute; left: 0; top: 0; width: 100%; pointer-events: none }
+.cell { flex: 1 1 0; padding: 4px 0 0; display: flex; justify-content: center; align-items: flex-start; border-radius: 0; background: none; color: #cfc6e2 }
+.name { font-size: 15px; line-height: 26px; white-space: nowrap; padding: 0 6px; border-radius: 4px }
+.cell.yet { color: #9a8fb5 } .cell:hover .name { color: #fff; background: #40345e } .cell.here .name { color: #ff9cc4; font-weight: 700 }
+.cell.looking .name { color: #2a2140; background: #f4f0fa }
+.ride .x { color: #ff8a70 } .ride .y { color: #6fd388 } .ride .z { color: #82b1ff }
+.cell.hit .name { color: #fff } .cell.snap .name { animation: snap .55s cubic-bezier(.3, 1.6, .5, 1) }
+@keyframes snap { from { transform: translateY(-20px) scale(1.4) } 60% { transform: translateY(3px) } 75% { box-shadow: 0 0 0 7px #6fd38866 } to { transform: none } }
+.you { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px; padding: 0; border-radius: 50%; background: radial-gradient(circle, #1d1829 0 2.5px, #7fb0ff 3px 5px, #fff 5.5px); cursor: grab; touch-action: none; opacity: 0 }
+.you::after { content: ''; position: absolute; inset: -8px } .away .you, .you:focus-visible { opacity: 1 }
+.peek { position: absolute; top: calc(100% + 4px); width: 224px; transform: translateX(-50%); padding: 8px; background: var(--deeper); border-radius: 8px; box-shadow: 0 8px 30px #0008; pointer-events: none; font-size: 15px; line-height: 1.35 }
+.peek canvas { display: block; width: 208px; height: 156px; border-radius: 4px; background: #302844; margin-bottom: 6px } .peek canvas[hidden] { display: none } .peek p { margin: 0 } .peek code { background: #40345e }
+.compact .name { position: absolute; bottom: 20px } .compact .cell { padding: 0 } .compact .cell:not(.here, .looking) .name { visibility: hidden }
+.compact:has(.looking) .here:not(.looking) .name { visibility: hidden }
+
+/* the ride */
+.stage > canvas { cursor: grab; touch-action: pan-y }
+.outside { position: absolute; inset: 0 } .outside .stage3d { border-radius: 6px }
+.stage > .grip { z-index: 1 } .stage.out > .grip { display: none }
+.ride { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 72px; color: var(--paper) }
+.ride p { margin: 0; font-size: 15px; line-height: 1.35; font-variant-numeric: tabular-nums } .ride p code { background: #51437a }
+.ride > button { min-height: 40px; padding: 4px 10px; font-size: 14px; white-space: nowrap; background: #40345e; color: var(--paper) } .ride > button:hover { background: #51437a }
+.ride > .back { font-weight: 700 }
+.undo { min-height: 28px; padding: 0 10px; background: #40345e; color: var(--paper); font-size: 14px }
+.chip { display: inline-block; width: 15px; height: 15px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; box-shadow: 0 0 0 1px #ffffff66 }
+.wide, .wide .outside { position: absolute; inset: 0 } .wide .stage3d { border-radius: 0; height: 100% }
+.stop { position: absolute; left: 10px; top: 10px; background: #1d1829cc; color: #fff; padding: 3px 9px; font-size: 14px; pointer-events: none } .stop:empty { display: none }
+.wide .stop { left: auto; right: 24px; top: 20px; font-size: 17px }
+.hero::before { content: ''; position: absolute; inset: 0 45% 0 0; background: linear-gradient(90deg, var(--deep) 62%, transparent); opacity: .88; z-index: 1; pointer-events: none }
+.words { z-index: 2; position: relative; width: 40%; pointer-events: none } .words > * { pointer-events: auto } .words p { text-shadow: 0 1px 8px var(--deep) }
+.words .ride { margin-top: 20px; max-width: 480px } .words .ride p { min-height: 2.7em }
+.part { min-height: 17.5em; font-size: 13px; line-height: 1.5; padding: 14px 16px; border-radius: 6px; background: #1d1829cc } .part.comes { animation: comes .5s } @keyframes comes { from { opacity: 0; transform: translateX(-14px) } }
+
+/* toys: always on a dark stage, like the viewer */
+.toy { position: relative; background: linear-gradient(#2a2140, #1f1931); border-radius: 8px; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab }
+.toy:active { cursor: grabbing }
+.toy canvas { display: block; width: 100%; height: 100% }
+.handle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; background: none; border-radius: 50%; touch-action: none; cursor: inherit }
+.fresh .handle::before, .fresh .grip::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid #fff; animation: ping 1.8s ease-out infinite }
+@keyframes ping { from { transform: scale(.6); opacity: .9 } to { transform: scale(1.5); opacity: 0 } }
+.slots { font: 700 17px/1.4 var(--mono); text-align: center; margin: 12px 0 0 !important }
+.scrub { display: inline-block; min-width: 3.2em; padding: 7px 6px; border-radius: 6px; background: var(--soft); border-bottom: 3px dotted var(--hot); color: var(--ink); cursor: ew-resize; touch-action: none; -webkit-user-select: none; user-select: none; font-variant-numeric: tabular-nums }
+.tall { min-height: 3.2em }
+.controls .small[aria-pressed=true] { background: var(--y); color: var(--bg) }
+.tug { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; align-items: center; margin-top: 10px; font-size: 15px; font-variant-numeric: tabular-nums }
+.tug > span { min-width: 6em; text-align: right }
+.tug > div { position: relative; height: 16px; background: linear-gradient(var(--dim), var(--dim)) 50% / 1.5px 100% no-repeat, var(--soft); border-radius: 3px }
+.tug i { position: absolute; top: 2px; bottom: 2px; border-radius: 2px }
+.tug .sum { height: 26px; background-color: transparent }
+.tug .sum i { width: 4px; margin-left: -2px; background: var(--pink); top: -20px; bottom: 0 }
+.tug .sum em { position: absolute; margin: 0 6px; padding: 2px; background: var(--bg); font-style: normal; font-weight: 700; white-space: nowrap }
+.notebook { margin: 12px auto 0; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums }
+.notebook th { font-size: 14px; color: var(--dim); font-weight: 400; text-align: left; padding: 2px 16px }
+.notebook td { border-top: 1px solid var(--rule); padding: 7px 16px }
+.notebook tr { animation: jot .4s ease-out; scroll-margin-bottom: 24px }
+@keyframes jot { from { opacity: 0; transform: translateY(-6px) } }
+
+/* the exercise: runs while you type, numbers you can drag, things to try after passing */
+.editor .num { border-bottom: 2px dotted #ffcf8a88 }
+/* the 3D drawings */
+.readout { min-height: 1.6em; text-wrap: balance } .readout em { font-style: normal; text-decoration: underline }
+.sun { color: light-dark(#946800, #ffd25e) }
+.paint { gap: 6px } .paint span { font-size: 15px; color: var(--dim) }
+.tug.plus > div { background: var(--soft) } .tug.plus .sum { background: none }
+.tug.plus > div:nth-of-type(2) i { opacity: .75 } .tug.plus > div:nth-of-type(3) i { opacity: .55 }
+
+#result { margin: 16px 0 14px; font-size: 17px; line-height: 1.45 } #result p { margin: 0 0 8px } #result small { color: #b8adcf; font-size: 14px }
+#result .good { color: #8fe3a5 } #result .detail { font-size: 15px; color: #cfc6e2 }
+.error { color: #ffb3a1 } .error b { margin-right: 4px }
+.actions { scroll-margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.actions .button { font-size: 17px; line-height: 1.2 }
+.actions .small { background: none; color: #cfc6e2; text-decoration: underline; text-underline-offset: 3px; padding-inline: 10px }
+#next, .actions .game { display: none }
+.legend { min-height: 36px; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 15px; color: #cfc6e2; white-space: nowrap }
+.legend i { flex: none; width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid #fff } .legend .got { width: 11px; height: 11px; border: 0; background: var(--hot); margin-left: 12px }
+.result .ride { display: none; flex: 1 1 100%; min-height: 54px }
+.quiet { background: none; color: #a99cc4; font-size: 14px; min-height: 40px; padding: 4px 8px; margin-left: auto } .quiet:hover { color: #fff }
+.hint { margin: 10px 0; padding: 10px 14px; border-radius: 6px; background: #3a2f57 }
+.skipped { font-size: 14px; margin: 12px 0 0; color: #a99cc4 }
+
+/* moods */
+[data-mood=before] .legend, .work:not([data-mood=before]) .now { display: none }
+[data-mood=before] :is(.marks, #stuck, #pause, .drop, .grip) { display: none }
+.cheer :is(.marks, .legend) { visibility: hidden }
+[data-mood=todo] :is(.legend, .marks) { animation: arrive .5s both }
+[data-mood=play] #run, [data-mood=whatif] #run, [data-mood=play] #stuck, [data-mood=whatif] #stuck, [data-mood=won] .actions,
+[data-mood=play] .legend, [data-mood=whatif] .legend, .work:not([data-mood=play], [data-mood=whatif]) .stick { display: none }
+[data-mood=play] :is(#next, .game) { display: inline-flex }
+[data-mood=whatif] #next { display: inline-flex; background: #40345e; color: var(--paper) }
+.work:is([data-mood=play], [data-mood=whatif], [data-away]) .ride { display: grid }
+[data-mood=play] #result, [data-mood=play] .actions { animation: arrive .5s both } [data-mood=play] .ride { animation: arrive .5s 1.1s both }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px) } }
+
+/* on the picture */
+.marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .4s; overflow: hidden; border-radius: 6px }
+.work[data-away] :is(.marks, .stick, #pause, .legend) { display: none }
+.marks .ghost { fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; opacity: .32 } .work[data-n="1"] .ghost { stroke-width: 6 }
+.marks .hit { fill: transparent; pointer-events: auto; cursor: pointer }
+.marks .ring { fill: none; stroke: #fff; stroke-width: 3 } .marks .under { fill: none; stroke: #1d1829; stroke-width: 6 }
+.marks .got, .marks .off { fill: var(--hot); stroke: #1d1829; stroke-width: 1.5 }
+.marks line { stroke: var(--hot); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; opacity: .55 }
+.marks .focus line { opacity: 1; stroke-dashoffset: 0; animation: pull 1s linear infinite } @keyframes pull { to { stroke-dashoffset: -16 } }
+.marks .focus .ring { stroke-width: 4 } .marks .focus .under { stroke-width: 9; stroke: #fff8 }
+.marks .ok .ring { stroke: #6fd388; animation: land .5s ease-out } .marks .ok .got { fill: #6fd388 } .marks .ok line { display: none }
+.marks .pixel .ring { stroke-width: 6; r: 13.5px } .marks .pixel .under { stroke: #fff; stroke-width: 10; r: 13.5px } .marks .pixel .got { stroke: none }
+.marks .pixel.ok { opacity: 0; transition: opacity .4s .3s } /* the rings that are left are what is left to do */
+@keyframes land { 0% { r: 13px } 35% { r: 24px; stroke-width: 6 } 100% { r: 13px } }
+#pause { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; padding: 0; font-size: 12px; background: #1d1829a0; color: #fff; opacity: .5 } .stage:hover #pause, #pause:focus-visible { opacity: 1 }
+.stick { position: absolute; left: 10px; bottom: 10px; width: 64px; height: 64px; padding: 0; border-radius: 50%; background: #1d1829a0; box-shadow: inset 0 0 0 2px #ffffff55; touch-action: none; cursor: grab } .stick:active { cursor: grabbing }
+.stick.updown { width: 44px; border-radius: 22px } .stick i { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px; border-radius: 50%; background: #f4f0fa; pointer-events: none }
+.stick::before, .stick::after { content: ''; position: absolute; left: 50%; margin-left: -4px; border: 4px solid transparent } .stick::before { top: 2px; border-bottom-color: #fff } .stick::after { bottom: 2px; border-top-color: #fff }
+.stale { position: absolute; left: 10px; top: 10px; margin: 0; padding: 2px 9px; border-radius: 4px; background: #1d1829cc; font-size: 14px }
+.flying { position: fixed; z-index: 20; transform-origin: 0 0; border-radius: 10px; box-shadow: 0 0 0 3px #6fd388, 0 20px 60px #000a; pointer-events: none }
+
+/* what goes in, the code, what comes out: one piece of pipe */
+.bench { position: relative; padding-left: 28px }
+.bench::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 6px; border-radius: 3px; background: #51437a }
+[data-mood=whatif] .editor { box-shadow: 0 0 0 2px var(--hot) }
+.io { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 36px; padding: 6px 12px; background: #40345e; border-radius: 6px 6px 0 0; font-size: 14px }
+.io.out { border-radius: 0 0 6px 6px }
+.io code { background: none; padding: 0; font-size: 14px; font-variant-numeric: tabular-nums } .io code > span { display: inline-block; margin-right: 12px; color: #cfc6e2 } .io u { text-decoration: none; color: #fff } .io small { color: #b8adcf; font-size: 14px } .io.out small { margin-left: auto }
+.io .x, .notes .x { color: #ff8a70 } .io .y, .notes .y { color: #6fd388 } .io .z, .notes .z { color: #82b1ff }
+.io .bad, .io .good { color: #fff; font-weight: 700 } .io .bad { box-shadow: 0 2px var(--hot) } .io .good::after { content: ' \2713'; color: #6fd388 } [data-mood=before] .good::after, [data-mood=play] .good::after, [data-mood=whatif] .good::after { content: none }
+.work:has(.stale:not([hidden])) .out code { opacity: .35 }
+.drop { position: absolute; left: 4px; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--hot); --to: calc(100% - 16px); animation: pour 1.8s cubic-bezier(.5, 0, .6, 1) infinite }
+@keyframes pour { from { top: 10px; opacity: 1 } 75%, 90% { top: var(--to); opacity: 1 } 100% { top: var(--to); opacity: 0 } }
+.drop.stuck { animation-iteration-count: 1; animation-fill-mode: forwards; animation-name: jam; background: #ff8a70 }
+@keyframes jam { from { top: 10px } 70% { top: var(--to) } 80% { transform: translateX(3px) } 90% { transform: translateX(-3px) } to { top: var(--to) } }
+.code .notes { position: relative; padding: 0; pointer-events: none; z-index: 1 }
+.notes span { position: absolute; margin-left: 4px; color: #a99cc4; font-style: italic } .notes span b { font-weight: 400 }
+.notes .band { position: absolute; left: -4px; right: 0; height: 1.5em; background: #ff5c9d33 }
+.chips { position: absolute; right: 0; top: 10px; z-index: 2 } .notes div { position: absolute; right: 8px; white-space: nowrap }
+.notes button { position: relative; pointer-events: auto; font: 13px/19px 'Atkinson Hyperlegible Next', system-ui, sans-serif; margin-left: 8px; padding: 0 10px; height: 20px; border-radius: 10px; background: #51437a; color: #f4f0fa; vertical-align: 1px } .notes button:hover { background: #6b5a9c }
+.notes button::after { content: ''; position: absolute; inset: -4px 0 } .notes button.on { background: var(--hot); color: #2a0615; font-weight: 700 }
+
+/* the lesson runs on the reader's own code (yours.js) */
+.runs { position: absolute; left: 10px; top: 10px; margin: 0 !important; padding: 2px 10px 2px 8px; border-radius: 12px; background: #1d1829cc; color: #e6def5; font-size: 14px; pointer-events: none; animation: arrive .5s both }
+.runs::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--hot) } .runs b { font-family: var(--mono); font-size: 13px }
+.small.play { background: var(--hot); color: #2a0615; font-weight: 700; animation: snap .55s cubic-bezier(.3, 1.6, .5, 1) } .small.play:hover { background: #ff7fb2 }
+.toy:is(.draws, .paints) { touch-action: none; cursor: crosshair }
+.pad { width: 200px; margin: 0 0 14px }
+#next + .game { text-decoration: none; background: none; box-shadow: inset 0 0 0 2px var(--hot); color: #ffb3d2 }
+.notebook .theirs { display: none; background: var(--deep); color: var(--paper) } .notebook.tested .theirs { display: table-cell; animation: arrive .5s both }
+.notebook .theirs code { background: none; padding: 0; color: inherit } .notebook th.theirs { border-radius: 6px 6px 0 0 } .notebook tr:last-child .theirs { border-radius: 0 0 6px 6px }
+.theirs .ok::after { content: ' \2713' } .theirs .ok { color: #6fd388 } .theirs .no { color: #ff9c86 } .theirs small { font-size: 14px; color: #cfc6e2; white-space: nowrap }
+.theirs :is(.ok, .no) b { color: inherit }
+.theirs .x { color: #ff8a70 } .theirs .y { color: #6fd388 } .notebook b, .notebook th code { white-space: nowrap }
+[data-fig=cameraLie] .runs { top: auto; bottom: 10px } /* the photo is on top */
+figure:has(.runs:not([hidden])) figcaption { display: none } /* it talks about the puzzle */
+.stage3d, .toy { scroll-margin: var(--head) 0 130px } /* and the buttons below it */
+/* chapter 5: the picture is made of numbered squares, so a ring goes around the number */
+.marks .square :is(.ring, .under) { r: 17px } .marks .square .got { display: none } .marks .square .under { stroke: #1d1829; stroke-width: 9 } .marks .square .ring { stroke-width: 5 }
+#result code { background: #40345e }
+.see { padding: 0; background: none; color: #a9c9ff; text-decoration: underline; text-underline-offset: 3px }
+.bare { --head: 56px } .bare nav { display: none } .bare .where { gap: 28px }
+
+/* the start: a picture in slices */
+.start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 4vw; align-items: center; padding-block: 36px; min-height: calc(100dvh - var(--head)) }
+.start::before { display: none } .start .words { width: auto }
+.slices { max-width: calc((100dvh - 210px) * 4 / 3); width: 100%; justify-self: center }
+.slices .stage canvas { cursor: ew-resize; touch-action: pan-y; image-rendering: pixelated }
+.names { display: flex; margin-top: 10px }
+.names a { flex: 1 1 0; min-height: 44px; padding: 6px 0; font-size: 18px; font-weight: 700; text-decoration: none; text-align: center; border-radius: 6px }
+.hero .names a { color: #b0a5c9; transition: color .3s, background .3s } .hero .names a:is(:hover, .open) { color: #fff; background: #40345e }
+.hero .caption { margin: 8px 0 0; text-align: center; color: #fff; min-height: 1.6em }
+
+/* the finish: a scene to play with */
+.finish { padding-top: 32px } .finish h1 { font-size: clamp(28px, 2.9vw, 42px); margin-bottom: 12px }
+.finish .wide { bottom: auto; height: min(660px, calc(100dvh - var(--head) - 40px)) }
+.things { position: absolute; z-index: 2; pointer-events: none } .things > * { pointer-events: auto }
+.away .things, .away .play, .hero:not(.away) :is(.stop, .tour) { display: none }
+.thing { position: absolute; padding: 0; background: none; border-radius: 10px; cursor: grab; touch-action: none } .thing:active { cursor: grabbing }
+.thing:hover { box-shadow: 0 0 0 2px #ffffff99 } .thing:focus-visible, .thing:active { outline: 0; box-shadow: 0 0 0 3px #fff }
+.things .grip, .things .stick, .tools { z-index: 2000 }
+.tools { position: absolute; display: flex; gap: 4px; transform: translate(-50%, calc(-100% - 6px)) }
+.tools button { min-height: 32px; padding: 2px 10px; font-size: 14px; background: #f4f0fa; color: #2a2140 } .tools button:hover { background: #fff }
+.play .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px } :is(.play, .finish) .small { background: #40345e; color: var(--paper) } :is(.play, .finish) .small:hover { background: #51437a } #skip { margin-bottom: 18px }
+.twists { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 14px } .twists span { margin-right: 4px }
+.twists button { min-height: 34px; padding: 3px 12px; font-size: 15px; border-radius: 17px; background: #40345e; color: #e6def5 } .twists button:hover { background: #51437a } .twists [aria-pressed=true] { background: var(--hot); color: #2a0615; font-weight: 700 } .twists [aria-pressed=true]:hover { background: #ff7fb2 }
+.finish .part { min-height: 0; margin-bottom: 0 } .finish.away .part { min-height: 17.5em } .part mark { background: #ff5c9d44; color: inherit; display: inline-block; min-width: 100% }
+
+/* from page to page */
+::view-transition { pointer-events: none }
+::view-transition-group(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3, 0, .1, 1) }
+.stage:not(.squares *) { view-transition-name: picture } article, .words { view-transition-name: text }
+::view-transition-old(picture), ::view-transition-new(picture) { animation-duration: .8s }
+@keyframes leave { to { opacity: 0; transform: translateX(-60px) } } @keyframes come { from { opacity: 0; transform: translateX(60px) } }
+::view-transition-group(text) { animation: none } ::view-transition-old(text) { animation: leave .25s ease-in both } ::view-transition-new(text) { animation: come .4s .2s ease-out both }
+.back::view-transition-old(text) { animation-name: come; animation-direction: reverse } .back::view-transition-new(text) { animation-name: leave; animation-direction: reverse }
+
+/* the ride comes in chapter 2, and the picture shows that you can take hold of it */
+.work[data-n="1"]:not([data-away]) .ride { display: none } .work[data-n="1"] .stage > canvas { cursor: default }
+.tips > canvas { animation: tips 1.5s ease-in-out } @keyframes tips { 30%, 60% { transform: perspective(900px) rotateY(-24deg) scale(.88); border-radius: 6px } }
+
+/* ---------- narrow: one column. First the lesson, then the code, with the result pinned above it ---------- */
+
+.pages { display: none } /* the bar that jumps between the two, see addPages in app.js */
+
+@media (max-width: 960px) {
+  .chapter { display: flex; flex-direction: column } article { padding-bottom: 32px }
+  .result { height: auto; z-index: 3; align-self: stretch; padding: 8px 16px; display: grid; grid-template-columns: minmax(0, min(56%, 38vh * 4 / 3)) minmax(0, 1fr); gap: 0 16px; align-items: center }
+  .result .stage { width: 100% } .under { min-height: 0 }
+  .result:has(.squares) { grid-template-columns: repeat(2, minmax(0, 38vh * 4 / 3)); align-items: start } .result:has(.squares) .under { grid-row: 2; grid-column: 1 / -1 }
+  .down { display: none }
+  .low { flex: 1; padding-bottom: calc(76px + env(safe-area-inset-bottom)) }
+  .pages { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--deep); box-shadow: 0 -1px #6d5f91 }
+  .pages button { flex: 1; min-height: 52px; border-radius: 0; background: none; color: #cfc6e2; box-shadow: inset 0 3px transparent } .pages [aria-current=true] { color: #fff; font-weight: 700; box-shadow: inset 0 3px var(--hot) }
+  body:has(#code:focus) .pages { display: none }
+
+  .hero, .start { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: 0 } .start { min-height: calc(100dvh - var(--head)) } .hero::before { display: none }
+  .words, .start .words { display: flex; flex-direction: column; width: auto; padding: 20px 20px 32px } .hero .button { align-self: flex-start }
+  .words .ride { margin: 14px 0 0 }
+  .start .slices { order: -1; max-width: none; padding: 20px 20px 0 }
+  .finish { overflow: visible } .finish .wide { position: sticky; top: var(--head); height: min(76vw, 60vh); z-index: 3; background: var(--deep) }
+}
+@media (max-width: 960px) and (max-height: 500px) { header, .result, .finish .wide { position: static } html { scroll-padding-top: 0 } } /* a phone on its side has no room for things that stay */
+
+/* a phone: the result is small, with its words below it only while they fit */
+@media (max-width: 560px) {
+  header { gap: 12px; padding: 0 10px } header .brand { display: none } .bare header .brand, .bare .brand { display: block } #menu summary { font-size: 14px }
+  .editor { font-size: 16px } .legend { font-size: 14px; white-space: normal; line-height: 1.3 }
+  .slots { font-size: 14px } .scrub { min-width: 2.8em } .notebook td, .notebook th { padding-inline: 8px }
+  .result { grid-template-columns: minmax(0, 1fr); padding: 6px 12px; justify-items: center; gap: 4px } .result .stage { width: min(100%, 27vh * 4 / 3) } .result:has(.squares) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px } .squares .legend { min-height: 26px } .now { font-size: 15px }
+  .low { padding-inline: 12px } .bench { padding-left: 16px }
+  .bench::before { left: 3px } .drop { left: 0 } .notes div { right: auto; left: 0 } .notes button { line-height: 27px; height: 28px } .work:is([data-mood=play], [data-mood=whatif]) .code { padding-bottom: 4.2em }
+  .work:not([data-away]) .ride p, body:has(#code:focus) .ride { display: none !important } .work .ride { animation: none !important }
+  .ride { gap: 4px 10px; min-height: 0 } .ride p { grid-column: 1 / -1; grid-row: 1; font-size: 14px } .ride .on { grid-column: 3 }
+  body:has(#code:focus) header { position: static } body:has(#code:focus) .result { top: 0 } body:has(#code:focus) .result .stage { width: min(100%, 24vh * 4 / 3) } /* the keyboard takes half of the screen */
+}
+
+/* ---------- other wishes ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important }
+  .drop { top: var(--to) } .fresh .handle::before, .fresh .grip::after { opacity: .6 }
+}
+@supports not (color: light-dark(red, red)) { /* browsers from before 2024: always light */
+  :root { --bg: #ffffff; --ink: #201a2b; --dim: #655d74; --soft: #ece9f1; --rule: #d6d1df; --pink: #d02a72; --x: #c8371f; --y: #23803a; --z: #2160cf; color-scheme: light } .sun { color: #946800 }
+}
+/* The start page has the same light as the stages. */
+.hero.start { background: radial-gradient(60% 90% at 68% 46%, #3d3060, var(--deep) 75%) }
+/* Code that passed once and doesn't now: Next steps back, help comes back. */
+[data-broken] #next { background: #40345e; color: var(--paper) } [data-mood=play][data-broken] #stuck { display: inline-flex }
+.things .grip { z-index: 2100 } /* the sun stays within reach of the buttons */
+.finish .part { white-space: pre-wrap }
+[data-broken] .chips { display: none }
+@media (pointer: coarse) { .editor { font-size: 16px } } /* iOS zooms in on anything smaller */
+article .see { color: var(--z) }

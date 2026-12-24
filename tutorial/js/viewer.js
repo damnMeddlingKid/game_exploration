@@ -7,10 +7,16 @@ const crateTexture = CRATE_PICTURE.decode().then(() => {
   return g.getImageData(0, 0, width, height);
 }, () => null);
 
-const STILL = ['smiley', 'cube', 'ahead', 'sides']; // scenes in which nothing moves by itself
+const STILL = ['cube', 'ahead', 'sides']; // scenes in which nothing moves by itself
 
 // Shows one scene. load(parts) swaps the code; the clock and camera carry on.
-function makeViewer(canvas, state) {
+//   state.chapter   which functions the picture is drawn with
+//   state.lesson    whose checks to run, if that is another chapter
+//   state.hold      the things in the scene keep still
+//   state.hush      everything keeps still, because someone is busy with a drawing in the lesson
+//   state.swing     [from, to]: time goes back and forth between these two
+// second: another picture on the same page. The drawings in the lesson only listen to the first.
+function makeViewer(canvas, state, { second = false } = {}) {
   const g = canvas.getContext('2d');
   let runner = null;
   let alive = true;
@@ -22,10 +28,10 @@ function makeViewer(canvas, state) {
   const first = new Promise((done) => { drew = done; });
   let trying = null; // code that is still being typed: it takes over once it has drawn a picture
   const moment = () => {
-    const { chapter, scene, t, camera, distance, sun, follow, big, pull, things, slices } = state;
+    const { chapter, scene, part, beat, t, camera, distance, sun, follow, big, pull, things, slices } = state;
     // From chapter 7 on, comparing means drawing everything twice, so do it in every third frame.
     const compare = state.compare && (chapter < 7 || turn++ % 3 === 0);
-    return { chapter, scene, t, camera, distance, sun: sun && { ...sun, aim: undefined, move: undefined }, follow, big, pull, things, slices, compare, asks: Yours.pending(),
+    return { chapter, scene, part, beat: chapter === 4 ? beat : 0, t, camera, distance, sun: sun && { ...sun, aim: undefined, move: undefined }, follow, big, pull, things, slices, compare, asks: second ? [] : Yours.pending(),
       was: state.was && { spots: state.was.spots, k: spring(state.was.t) }, bend: state.snap === undefined ? 1 : spring(state.snap), fill: state.fill,
       // The face or the reader's drawing goes on the crates when there is nothing left to compare.
       art: state.compare ? null : Art.dots || (chapter <= 3 ? FACE : null) };
@@ -45,10 +51,10 @@ function makeViewer(canvas, state) {
   const draw = (frame) => {
     state.spots = frame.trace?.objects.map((o) => o.points.screen);
     g.putImageData(new ImageData(frame.pixels, 480, 360), 0, 0);
-    Yours.receive(frame.answers);
+    if (!second) Yours.receive(frame.answers);
     if (frame.trace) for (const show of shows) show(frame.trace);
     state.drawn?.(frame);
-    Yours.watch(frame.trace);
+    if (!second) Yours.watch(frame.trace);
     drew();
   };
   // When nobody is looking, or the picture has been the same for a while, 4 pictures a second are enough.
@@ -67,9 +73,13 @@ function makeViewer(canvas, state) {
     if (!alive) return;
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
-    if (!state.paused && !STILL.includes(state.scene)) state.t += dt;
+    if (!state.paused && !state.hush) {
+      state.beat += dt;
+      if (state.swing) { const [from, to] = state.swing, way = (state.swung = (state.swung || 0) + dt) % (2 * (to - from)); state.t = way < to - from ? from + way : 2 * to - from - way; }
+      else if (!state.hold && !STILL.includes(state.scene)) state.t += dt;
+    }
     animate(dt);
-    state.update?.(dt);
+    if (!state.hush) state.update?.(dt);
     ride?.tick(dt);
     if (runner) request(now);
     requestAnimationFrame(loop);
@@ -90,7 +100,7 @@ function makeViewer(canvas, state) {
       depart();
       Yours.changed();
       same = 0;
-      runner = new Runner(parts, { chapter: state.chapter, check, monkey: MONKEY, texture }, {
+      runner = new Runner(parts, { chapter: state.lesson || state.chapter, check, monkey: MONKEY, texture }, {
         ...on,
         frame: draw,
       });
@@ -100,7 +110,7 @@ function makeViewer(canvas, state) {
       const texture = await crateTexture;
       if (!alive) return;
       trying?.stop();
-      const mine = trying = new Runner(parts, { chapter: state.chapter, check: true, monkey: MONKEY, texture }, {
+      const mine = trying = new Runner(parts, { chapter: state.lesson || state.chapter, check: true, monkey: MONKEY, texture }, {
         log: on.log,
         checks: (checks) => { mine.checks = checks; mine.frame(moment()); },
         error: (message, line) => { if (trying === mine) { trying = null; on.broken(message, line); } else on.error(message, line); },
@@ -114,7 +124,7 @@ function makeViewer(canvas, state) {
   };
 }
 
-const freshState = (more) => ({ t: CALM ? 1 : 0, paused: CALM, camera: { position: { x: 0, y: 0, z: 0 } }, distance: 4, ...more });
+const freshState = (more) => ({ t: CALM ? 1 : 0, beat: CALM ? 7 : 0, paused: CALM, camera: { position: { x: 0, y: 0, z: 0 } }, distance: 4, ...more });
 
 // The sun in chapter 6. In the middle it shines from behind you, at the rim from the side.
 function addSun(stage, state) {
@@ -181,6 +191,11 @@ function steer(canvas, buttons, state) {
     for (const key of held) {
       const [axis, sign] = moves[key];
       p[axis] = clamp(p[axis] + sign * dt * 2.2, -4, axis === 'x' ? 4 : 5);
+    }
+    if (state.push || held.size || state.away) state.goal = null; // you walk yourself
+    if (state.goal) {
+      for (const k of ['x', 'y', 'z']) p[k] = glide(p[k], state.goal[k], dt, 3.5);
+      if (['x', 'y', 'z'].every((k) => p[k] === state.goal[k])) state.goal = null;
     }
   };
   return () => { removeEventListener('keyup', up); removeEventListener('pointerup', clear); removeEventListener('pointercancel', clear); };

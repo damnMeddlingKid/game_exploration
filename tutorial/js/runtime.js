@@ -50,7 +50,7 @@ function runtimeTail() {
   let painted = 0; // pixels filled so far
   let [left, right] = [0, WIDTH]; // triangles are only filled between these columns
   let was = null; // { spots, k }: right after the code changed, corners are on their way from their old spots (chapters 1 to 3)
-  let fill = 1, turnOf = 0; // chapter 5, right after the pass: how many of the triangles are painted, 0 to 1, and which one we're at
+  let fill = 1, turnOf = 0, total = 0; // chapter 5, right after the pass: how many of the triangles are painted, 0 to 1, and which one we're at
   let bend = 1; // chapter 8: how much depth the floor has while it snaps straight, from 0 to 1
   let placed = []; // every object with its corners, after each of the reader's functions
 
@@ -302,10 +302,10 @@ function runtimeTail() {
       let color = object.color;
       let light = 1;
       if (chapter === 5) color = TRI_COLORS[n % TRI_COLORS.length];
-      if (fill < 1 && (b.y - a.y) * (c.x - a.x) > (b.x - a.x) * (c.y - a.y)) { // one of about 16 that face us. It comes in white.
-        const age = fill * 17 - turnOf++;
+      if (fill < 1) { // it comes in white
+        const age = fill * 1.1 - turnOf++ / total;
         if (age < 0) return;
-        color = color.map((v) => v + (255 - v) * Math.max(0, 1 - age / 2.5));
+        color = color.map((v) => v + (255 - v) * Math.max(0, 1 - age / 0.1));
       }
       if (chapter >= 6) {
         const normal = faceNormal(world[i], world[j], world[k]);
@@ -320,60 +320,26 @@ function runtimeTail() {
     if (chapter === 5 && fill === 1 && painted === before) drawWire(screen, model.edges, [140, 126, 172], false);
   }
 
-  // ---------- scenes, one or more per chapter ----------
+  // ---------- the scene ----------
 
+  // One scene for the whole tutorial, the same as on the front page. Every chapter draws it with the functions that
+  // are there so far. To change what is in it, change this list. CRATE is the place in the list of the crate that the
+  // exercises look at, and SHOTS in chapters.js says from where.
   const WOOD = [214, 170, 120];
   const PINK = [236, 120, 170];
-  const BLUE = [120, 170, 240];
   const at = (x, y, z) => ({ x, y, z });
-
-  function threeCrates(t) {
-    return [
-      { model: 'crate', position: at(-2.6, -0.4, 7), angle: t * 0.7, color: PINK },
-      { model: 'crate', position: at(0, 0.5, 9), angle: -t * 0.5, color: WOOD },
-      { model: 'crate', position: at(2.6, -0.4, 7), angle: t, color: BLUE },
-    ];
-  }
-
-  // One more scene for after a pass (see `BONUS` in chapters.js).
-  const wrap = (v, size) => ((v % size) + size) % size;
-  const scatter = (i, k) => wrap(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453, 1); // the same "random" number every time
-  const BONUS = {
-    rain: (t) => Array.from({ length: 34 }, (_, i) => ({
-      model: 'crate', color: [PINK, BLUE, WOOD][i % 3], size: 0.32 + 0.2 * scatter(i, 2), angle: t * (1 + 2 * scatter(i, 3)) + i,
-      position: at(scatter(i, 4) * 8 - 4, 5 - wrap(t * (1.6 + scatter(i, 5)) + scatter(i, 6) * 10, 10), 5 + (34 - i) * 0.12),
-    })),
-    ghosts: (t) => [
-      { model: 'monkey', position: at(0, 0, 4), angle: t * 0.5, color: [226, 190, 160] },
-      { model: 'crate', size: 0.62, position: at(1.5 * Math.sin(t * 0.8), 0, 4 + 0.5 * Math.cos(t * 0.8)), angle: t, color: PINK },
-      { model: 'crate', size: 0.4, position: at(-1.3 * Math.sin(t * 1.1), 0.6 * Math.sin(t), 4), angle: -t * 1.5, color: BLUE },
-    ],
-  };
-
-  const SCENES = {
-    ...BONUS,
-    // The last page: the reader decides what is in it.
-    playground: (t, camera, things = []) => [{ model: 'tiles', position: at(0, -1.2, 5), angle: 0, color: PINK, texture: 'checker' }, ...things],
-    crates: threeCrates,
-    // Chapter 4: placed so that the corners of its side land on whole squares: (5, 4), (5, 7), (8, 8) and (8, 4).
-    side: () => [{ model: 'crate', position: at(1.1606, 1, 5.1556), angle: 0.6751, color: WOOD }],
-    triangle: (t) => [{ model: 'crate', position: at(-0.1, -0.15, 4.1), angle: 0.55 + 0.2 * Math.sin(t * 0.5), color: WOOD }],
-    crate: (t) => [{ model: 'crate', position: at(0, -0.2, 4.4), angle: t * 0.6, color: WOOD, texture: 'crate' }],
-    normals: (t) => [{ model: 'crate', position: at(0, -1.5, 6.2), angle: 0.7 + t * 0.4, color: WOOD, arrows: true }],
-    monkey: (t) => [{ model: 'monkey', position: at(0, 0, 3.6), angle: Math.sin(t * 0.6) * 0.6, color: [226, 190, 160] }],
-    // The near crate is listed first, so without a depth buffer the far one covers it.
-    overlap: (t) => [
-      { model: 'crate', position: at(-0.6, -0.3, 4.6), angle: 0.5 + t * 0.5, color: PINK, texture: 'crate' },
-      { model: 'crate', position: at(1, 0.4, 7.4), angle: -t * 0.4, color: BLUE, texture: 'crate' },
-    ],
-    floor: () => [{ model: 'floor', position: at(0, -1, 4), angle: 0, color: PINK, texture: 'checker' }],
-    everything: (t) => [
-      { model: 'floor', position: at(0, -1.2, 5), angle: 0, color: PINK, texture: 'checker' },
-      { model: 'monkey', position: at(0, 0.45, 5), angle: Math.sin(t * 0.5) * 0.9, color: [226, 190, 160] },
-      { model: 'crate', position: at(-2.6, -0.2, 7.4), angle: t * 0.4, color: WOOD, texture: 'crate' },
-      { model: 'crate', position: at(2.6, -0.2, 7.4), angle: -t * 0.4, color: WOOD, texture: 'crate' },
-    ],
-  };
+  const CRATE = 2;
+  let EAR = 0; // the point of the monkey that gets a ring
+  const workspace = (t) => [
+    { model: 'floor', position: at(0, -1.2, 5), angle: 0, color: PINK, texture: 'checker' },
+    { model: 'monkey', position: at(0, 0.45, 5), angle: Math.sin(t * 0.5) * 0.9, color: [226, 190, 160] },
+    { model: 'crate', position: at(-2.6, -0.2, 7.4), angle: t * 0.4, color: WOOD, texture: 'crate' },
+    { model: 'crate', position: at(2.6, -0.2, 7.4), angle: -t * 0.4, color: WOOD, texture: 'crate' },
+  ];
+  // The last page: the reader decides what is in it.
+  const playground = (things) => [{ model: 'tiles', position: at(0, -1.2, 5), angle: 0, color: PINK, texture: 'checker' }, ...things];
+  // The squares next to the code in chapter 4. The corners of this crate's side land on whole squares: (5, 4), (5, 7), (8, 8) and (8, 4).
+  const SIDE = { model: 'crate', position: at(1.1606, 1, 5.1556), angle: 0.6751, color: WOOD };
 
   // ---------- chapter 4: squares that show what the reader's function returns ----------
 
@@ -421,26 +387,57 @@ function runtimeTail() {
     }
   }
 
-  // The three sides of a triangle slide in, one after the other, until only the triangle is left. Then its neighbor joins.
-  // With `limit` 0 a side keeps what is on its right. A lower limit moves the cut to the left.
-  function paintClosing(t, screen) {
-    const slide = (start) => { const k = Math.min(1, Math.max(0, (t % 15 - start) / 1.3)); return k * k * (3 - 2 * k); };
-    const [a, b, c, d] = screen;
-    const inside = (p, q, r, at) => edge(p, q, at) >= 0 && edge(q, r, at) >= 0 && edge(r, p, at) >= 0;
-    const sides = [[a, c], [c, d], [d, a]].map(([u, v], i) => [u, v, -500 * Math.hypot(v.x - u.x, v.y - u.y) * (1 - slide(0.6 + i * 1.7))]);
-    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
-      const at = { x: x + 0.5, y: y + 0.5 };
-      if (sides.every(([u, v, limit]) => edge(u, v, at) >= limit)) setPixel(x, y, 255, 205, 120);
-      else if (t % 15 > 7.5 && inside(a, b, c, at)) setPixel(x, y, 255, 150, 190);
+  // The triangle that the exercises of chapters 4 and 5 are about: the biggest one of the crate that faces us.
+  function chosenFace() {
+    if (!placed[CRATE]) return null;
+    const { model, steps } = placed[CRATE];
+    let best = null, most = 0;
+    for (const ids of model.triangles) {
+      const [a, b, c] = ids.map((i) => steps.screen[i]);
+      const size = a && b && c ? (b.y - a.y) * (c.x - a.x) - (b.x - a.x) * (c.y - a.y) : 0;
+      if (size > most) [best, most] = [ids, size];
     }
-    if (t % 15 < 7.5) sides.forEach(([u, v], i) => { if (slide(0.6 + i * 1.7) > 0) drawArrow(u, v, 255, 255, 255); });
+    return best;
   }
 
-  // Chapter 5 starts with one triangle of a crate, and asks about every pixel on the screen.
+  // Chapter 4: each side of the triangle in turn splits the whole picture in two. Then what is on the right of all
+  // three lights up. `beat` counts seconds.
+  function paintSides(beat, face) {
+    if (typeof edge !== 'function') return;
+    const corners = face.map(fromMiddle), now = beat % 9, turn = Math.floor(now / 2);
+    const score = (i, x, y) => edge(corners[i], corners[(i + 1) % 3], { x: x + 0.5 - WIDTH / 2, y: y + 0.5 - HEIGHT / 2 });
+    const show = Math.min(1, (turn < 3 ? now % 2 : now - 6) * 4);
+    let any = false;
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
+      if (turn < 3) {
+        const v = score(turn, x, y);
+        if (!v) continue;
+        any = true;
+        const [r, g, b] = v > 0 ? [44, 112, 78] : [122, 50, 64];
+        setPixel(x, y, 48 + (r - 48) * show, 40 + (g - 40) * show, 68 + (b - 68) * show);
+      } else if (score(0, x, y) > 0 && score(1, x, y) > 0 && score(2, x, y) > 0) setPixel(x, y, 255, 205, 120);
+    }
+    if (any) drawArrow(face[turn], face[(turn + 1) % 3], 255, 255, 255);
+  }
+
+  // The exercise of chapter 5: one triangle, and every pixel on the screen is asked about it.
   function paintTriangle([a, b, c]) {
     for (let y = 0; y < HEIGHT; y++)
       for (let x = 0; x < WIDTH; x++)
         if (isInside(a, b, c, { x: x + 0.5, y: y + 0.5 })) setPixel(x, y, 255, 205, 120);
+  }
+
+  // Chapter 4, and the exercise of chapter 5: the scene in lines, with something painted behind them.
+  function drawWired(all, { camera, chapter, beat }) {
+    for (const object of all) place(object, cornersOf(object), camera, chapter);
+    const ids = chosenFace(), face = ids?.map((i) => placed[CRATE].steps.screen[i]);
+    if (face && chapter === 4) paintSides(beat, face);
+    if (face && chapter === 5) paintTriangle(face);
+    for (const it of placed) { drawWire(it.steps.screen, it.model.edges, it.object.color, true); drawArt(it, camera, chapter); }
+    if (!face || chapter === 4) return;
+    face.forEach((p, i) => drawLine(p, face[(i + 1) % 3], 255, 255, 255));
+    const m = { x: (face[0].x + face[1].x + face[2].x) / 3, y: (face[0].y + face[1].y + face[2].y) / 3 };
+    face.forEach((p, i) => { const long = Math.hypot(p.x - m.x, p.y - m.y); drawText('abc'[i], { x: p.x + ((p.x - m.x) / long) * 14, y: p.y + ((p.y - m.y) / long) * 14 }, 255, 255, 255); });
   }
 
   // A small sun in the corner the light comes from.
@@ -459,7 +456,7 @@ function runtimeTail() {
   }
 
   function render(data) {
-    const { chapter, scene, t, camera, distance, sun, things } = data;
+    const { chapter, scene, part, t, camera, distance, sun, things } = data;
     clear();
     art = data.art;
     was = data.was;
@@ -473,21 +470,21 @@ function runtimeTail() {
       drawWire(place({ model: 'crate', color: WOOD }, points, camera, chapter).screen, models.crate.edges, WOOD, true);
       return drawArt(placed[0], camera, chapter);
     }
-    if (chapter === 4 || scene === 'triangle') {
-      const [object] = SCENES[chapter === 4 ? 'side' : 'triangle'](t);
-      const { screen } = place(object, cornersOf(object), camera, chapter);
-      if (scene === 'triangle') paintTriangle(screen);
-      else if (scene === 'closing') paintClosing(t, screen);
-      else if (scene === 'goal') withTruth(() => paintClosing(t, screen)); // what the chapter is for
-      else paintSquares(scene);
-      drawWire(screen, models.crate.edges, chapter === 4 && !['closing', 'goal'].includes(scene) ? [214, 196, 176] : [150, 134, 186], false);
-      if (scene === 'triangle') for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) drawLine(screen[i], screen[j], 255, 255, 255);
-      if (scene === 'triangle') ['a', 'b', 'c'].forEach((name, i) => drawText(name, { x: screen[i].x + [-14, -14, 14][i], y: screen[i].y + [-4, 6, 8][i] }, 255, 255, 255));
-      if (scene === 'ahead' || scene === 'sides') { drawArrow(screen[0], screen[2], 255, 255, 255); drawDot(screen[0], 255, 205, 120, 7); drawText('a', { x: screen[0].x - 16, y: screen[0].y + 14 }, 255, 255, 255); drawText('b', { x: screen[2].x + 20, y: screen[2].y }, 255, 255, 255); }
+    if (scene === 'ahead' || scene === 'sides') { // the squares of chapter 4
+      const { screen } = place(SIDE, cornersOf(SIDE), camera, chapter);
+      paintSquares(scene);
+      drawWire(screen, models.crate.edges, [214, 196, 176], false);
+      drawArrow(screen[0], screen[2], 255, 255, 255);
+      drawDot(screen[0], 255, 205, 120, 7);
+      drawText('a', { x: screen[0].x - 16, y: screen[0].y + 14 }, 255, 255, 255);
+      drawText('b', { x: screen[2].x + 20, y: screen[2].y }, 255, 255, 255);
       return;
     }
-    const all = SCENES[scene](t, camera, things);
+    const all = scene === 'playground' ? playground(things || []) : workspace(t);
     crowd = all.length;
+    if (chapter === 4 || part === 'triangle') return drawWired(all, data);
+    if (part === 'normals') all[CRATE].arrows = true;
+    total = all.reduce((sum, o) => sum + models[o.model].triangles.length, 0);
     for (const object of all) drawObject(object, camera, chapter);
     if (sun && !sun.hidden) drawSun(sun);
   }
@@ -540,15 +537,17 @@ function runtimeTail() {
   let doubt = { x: 262, y: 190 }; // chapter 7: a pixel with the wrong color
   function probes(chapter, data, goal) {
     if (chapter === 1) return [{ corner: 2 }, { corner: 6 }, { corner: 0 }];
-    if (chapter <= 3) return [{ object: 0, corner: 2 }, { object: 1, corner: 2 }, { object: 2, corner: 2 }];
+    if (chapter <= 3) return [{ object: CRATE, corner: 2 }, { object: 1, corner: EAR }, { object: CRATE + 1, corner: 2 }];
     if (chapter === 4) return (data.scene === 'ahead' ? [[9, 3], [2, 7], [3, 1], [9, 1]] : [[9, 4], [2, 6], [5, 1], [6, 7]]).map(([x, y]) => ({ pixel: middleOf({ x, y }) }));
     if (chapter === 5) { // the middle, near two corners, and just across every side
-      const f = placed[0].steps.screen.slice(0, 3), mid = (list) => ({ x: list.reduce((v, p) => v + p.x, 0) / list.length, y: list.reduce((v, p) => v + p.y, 0) / list.length });
+      const ids = chosenFace();
+      if (!ids) return [];
+      const f = ids.map((i) => placed[CRATE].steps.screen[i]), mid = (list) => ({ x: list.reduce((v, p) => v + p.x, 0) / list.length, y: list.reduce((v, p) => v + p.y, 0) / list.length });
       const m = mid(f), from = (p, k) => ({ pixel: { x: Math.floor(m.x + (p.x - m.x) * k), y: Math.floor(m.y + (p.y - m.y) * k) } });
       return [from(m, 1), from(f[0], 0.62), from(f[2], 0.6), from(mid([f[0], f[1]]), 1.9), from(mid([f[1], f[2]]), 1.9), from(mid([f[2], f[0]]), 2)];
     }
     if (chapter === 6) { // the middle of every side of the crate that we can see
-      const { screen } = placed[0].steps;
+      const { screen } = placed[CRATE].steps;
       return models.crate.triangles.filter((_, i) => i % 2 === 0).flatMap(([i, j, k]) => {
         const [a, b, c] = [screen[i], screen[j], screen[k]];
         if ((b.y - a.y) * (c.x - a.x) - (b.x - a.x) * (c.y - a.y) < 900) return [];
@@ -566,8 +565,12 @@ function runtimeTail() {
       }
       return [{ pixel: doubt }];
     }
-    if (data.scene === 'crate') return [[240, 200], [195, 130], [290, 140]].map(([x, y]) => ({ pixel: { x, y } }));
-    return [[200, 60], [300, 105], [215, 128]].map(([x, y]) => ({ pixel: { x, y } }));
+    if (data.part === 'floor') return [[90, 50], [240, 30], [390, 50]].map(([x, y]) => ({ pixel: { x, y } }));
+    const { screen } = placed[CRATE].steps; // the crate: the middle of the biggest triangles that face us
+    return models.crate.triangles.map((ids) => {
+      const [a, b, c] = ids.map((i) => screen[i]);
+      return a && b && c ? { size: (b.y - a.y) * (c.x - a.x) - (b.x - a.x) * (c.y - a.y), pixel: { x: Math.floor((a.x + b.x + c.x) / 3), y: Math.floor((a.y + b.y + c.y) / 3) } } : { size: 0 };
+    }).filter((k) => k.size > 400).sort((p, q) => q.size - p.size).slice(0, 3).map(({ pixel }) => ({ pixel }));
   }
 
   // Compare the reader's answers with the right ones, at the same places and the same moment.
@@ -613,12 +616,13 @@ function runtimeTail() {
     if (chapter > 3) return null;
     return withTruth(() => placed.flatMap(({ object, model, steps }) => {
       const { screen } = carry(object, steps.corner, camera, chapter);
-      return (model.edges.length ? model.edges : screen.map((_, i) => [i, i])).flatMap(([i, j]) => (screen[i] && screen[j] ? [[screen[i].x, screen[i].y, screen[j].x, screen[j].y]] : []));
+      const lines = model.edges.length < 30 ? model.edges : screen.map((_, i) => [i, i]); // the monkey has too many
+      return lines.flatMap(([i, j]) => (screen[i] && screen[j] ? [[screen[i].x, screen[i].y, screen[j].x, screen[j].y]] : []));
     }));
   }
 
   // Follow one corner, or one pixel, through everything. Call it right after render.
-  function trace({ chapter, scene, t, camera, follow, big = [] }, bare) {
+  function trace({ chapter, scene, part, camera, follow, big = [] }, bare) {
     const objects = placed;
     const out = { chapter, scene, art: Boolean(art), camera: { ...camera.position }, toLight, thumbs: {}, big: {} };
     out.objects = objects.map(({ object, model, steps }) => ({
@@ -642,6 +646,8 @@ function runtimeTail() {
         const score = area(face(object, n)) * (ids.includes(at) ? 1000 : 1);
         if (score > best) { best = score; tri = n; }
       });
+      const ids = (chapter === 4 || part === 'triangle') && chosenFace();
+      if (ids) { object = CRATE; tri = objects[object].model.triangles.indexOf(ids); at = ids[0]; }
       if (tri >= 0) {
         const [a, b, c] = face(object, tri);
         pixel = { x: Math.floor((a.x + b.x + c.x) / 3), y: Math.floor((a.y + b.y + c.y) / 3) };
@@ -709,13 +715,13 @@ function runtimeTail() {
     }
 
     // What goes into this chapter's function for the followed corner or pixel.
-    const here = objects[object].steps, f = tri >= 0 ? face(object, tri) : chapter === 5 && pinned && face(0, 0);
+    const here = objects[object].steps, ids = part === 'triangle' && chosenFace(), f = ids ? ids.map((i) => placed[CRATE].steps.screen[i]) : tri >= 0 && face(object, tri);
     const call = {
       1: () => [project, { point: here.corner[at] }],
       2: () => [localToWorld, { point: here.corner[at], object: objects[object].object }],
       3: () => [worldToView, { point: here.world[at], camera }],
-      4: () => askSquare(scene, squareAt(p || middleOf({ x: 9, y: 4 }))),
-      5: () => { const [a, b, c] = (scene === 'triangle' ? face(0, 0) : f || []).map(fromMiddle); return a && [insideTriangle, { a, b, c, p: fromMiddle(p) }]; },
+      4: () => (['ahead', 'sides'].includes(scene) ? askSquare(scene, squareAt(p || middleOf({ x: 9, y: 4 }))) : f && [edge, { a: fromMiddle(f[0]), b: fromMiddle(f[1]), p: fromMiddle(p) }]),
+      5: () => { const [a, b, c] = (f || []).map(fromMiddle); return a && [insideTriangle, { a, b, c, p: fromMiddle(p) }]; },
       6: () => f && [brightness, { normal: out.normal, toLight }],
       8: () => f && out.uv && [pixelUV, { weights: weigh(f), ...Object.fromEntries('abc'.split('').map((k, i) => [k, { ...objects[object].model.uvs[tri][i], z: f[i].z }])) }],
     }[chapter]?.();
@@ -724,7 +730,7 @@ function runtimeTail() {
     if (last) out.call = { inputs: { x: pixel.x, y: pixel.y, depth: last.depth, saved: last.saved }, answer: last.won, seen: {} };
     if (bare) return out;
 
-    if (chapter >= 5) out.thumbs.triangles = small(scene === 'triangle' ? pixels : layers.triangles);
+    if (chapter >= 5) out.thumbs.triangles = small(part === 'triangle' ? pixels : layers.triangles);
     if (chapter >= 6) out.thumbs.shade = small(pixels);
     if (chapter >= 8) out.thumbs.texture = small(layers.texture);
     if (chapter >= 7) out.thumbs.depth = Float32Array.from({ length: 96 * 72 }, (_, i) => depthBuffer[((71 - Math.floor(i / 96)) * 5 + 2) * WIDTH + (i % 96) * 5 + 2]);
@@ -897,6 +903,7 @@ function runtimeTail() {
         const m = data.monkey;
         models.monkey = { points: m.points.map(([x, y, z]) => ({ x, y, z })), triangles: m.triangles, edges: [] };
         for (const [i, j, k] of m.triangles) for (const [a, b] of [[i, j], [j, k], [k, i]]) if (a < b) models.monkey.edges.push([a, b]);
+        EAR = m.points.reduce((best, [x], i) => (x > m.points[best][0] ? i : best), 0);
         crateTexture = data.texture;
         const checks = data.chapter in CHECKS && data.check ? CHECKS[data.chapter]() : [];
         self.postMessage({ type: 'checks', checks });

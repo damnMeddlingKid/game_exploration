@@ -136,7 +136,7 @@ class Editor {
   fit() {
     const holder = this.gutter.parentNode, room = holder.clientWidth - this.gutter.offsetWidth - 20;
     const long = Math.max(...this.value.split('\n').map((l) => l.length)) + 1;
-    holder.style.fontSize = holder.clientWidth > 480 && !TOUCH && long * 8.45 > room ? `${Math.max(10, (14 * room) / (long * 8.45)).toFixed(1)}px` : '';
+    holder.style.fontSize = holder.clientWidth > 380 && !TOUCH && long * 8.45 > room ? `${Math.max(10, (14 * room) / (long * 8.45)).toFixed(1)}px` : '';
   }
 
   paint() {

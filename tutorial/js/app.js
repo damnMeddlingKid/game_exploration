@@ -3,6 +3,7 @@
   const KEY = 'rasterizer-tutorial';
   const main = document.getElementById('main');
   const nav = document.getElementById('nav');
+  const header = document.querySelector('header');
 
   // saved[id] = { code: what is in the editor, passed: the last version that passed all checks }
   let saved = {};
@@ -210,17 +211,18 @@
       stage, row: main.querySelector('.ride'), state, wide,
       onMove: (s, id) => { state.away = id !== null; if (ride) strip.move(s, id); onMove?.(s, id); },
     });
-    strip.set({ n: state.chapter, passed, ride, current });
+    strip.set({ n: state.lesson || state.chapter, passed, ride, current });
     viewer.show(ride, (trace) => { strip.show(trace, ride.final); first?.(); first = null; });
     return ride;
   }
 
-  // On a narrow screen the lesson and the exercise are one long page, with a bar that goes to the other one and
-  // back to where you were. Wide screens show both and hide the bar.
+  // On a narrow screen the lesson, the result and the code are below each other, with a bar that goes to the code and
+  // back to where you were. The result stays on top while you're at the code. Wide screens hide the bar.
   function addPages() {
     const bar = html(main, '<div class="pages" role="group" aria-label="Go to"><button type="button">Lesson</button><button type="button">Your code</button></div>');
-    const work = main.querySelector('.work'), at = [0, null];
-    const here = () => Number(work.getBoundingClientRect().top < innerHeight / 2);
+    const low = main.querySelector('.low'), result = main.querySelector('.result'), at = [0, null];
+    const here = () => Number(low.getBoundingClientRect().top < innerHeight * 0.7);
+    const toCode = () => scrollBy(0, low.getBoundingClientRect().top - header.offsetHeight - (bar.offsetHeight ? result.offsetHeight : 0));
     let resting = 0;
     const scrolled = () => {
       const now = here();
@@ -232,7 +234,7 @@
       b.onclick = () => {
         const now = here();
         at[now] = i === now ? null : scrollY; // press it twice to go to its beginning
-        if (at[i] === null) (i ? work : document.body).scrollIntoView(); else scrollTo(0, at[i]);
+        if (at[i] !== null) scrollTo(0, at[i]); else if (i) toCode(); else scrollTo(0, 0);
       };
     });
     addEventListener('scroll', scrolled, { passive: true });
@@ -240,63 +242,67 @@
     // The lesson can grow while you type (its notebook tests your code). Keep the code where it is.
     const article = main.querySelector('article');
     let high = article.offsetHeight;
-    const grows = new ResizeObserver(() => { const more = article.offsetHeight - high; high += more; if (bar.offsetHeight && here()) scrollBy(0, more); });
+    const grows = new ResizeObserver(() => { const more = article.offsetHeight - high; high += more; if (here()) scrollBy(0, more); });
     grows.observe(article);
-    return () => { removeEventListener('scroll', scrolled); grows.disconnect(); };
+    return { toCode, forget() { removeEventListener('scroll', scrolled); grows.disconnect(); } };
   }
 
   function chapterHtml(c, n) {
     const next = CHAPTERS[n], view = VIEWS[n];
     const skipped = CHAPTERS.slice(0, n - 1).some((k) => !passed(k));
     const wire = (cls, words) => `<div class="io ${cls}">${cls === 'in' ? `<small>${words}</small><code></code>` : `<code></code><small>${words}</small>`}</div>`;
+    const legend = `<p class="legend">${n < 4 ? '<i class="ring"></i> where it should be <i class="got"></i> where your code puts it' : '<i class="ring"></i> the color it should have'}</p>`;
     return `
-<div class="chapter">
+<div class="chapter work" data-n="${n}">
   <article>
     <h1>${n}. ${c.title}</h1>
     ${c.lesson}
   </article>
-  <section class="work" data-n="${n}" aria-label="Exercise">
-    <div class="desk">
-      <div class="stage"><canvas width="480" height="360" ${view.stick === 'camera' ? 'tabindex="0" aria-label="Viewer. Arrow keys move the camera."' : 'role="img" aria-label="Viewer showing what your code draws"'}></canvas>
-        <button type="button" id="pause" aria-label="Pause"></button><p class="flag" hidden></p><p class="stale" hidden>Your last version that ran</p></div>
-      <div class="side">
-        <div id="result" aria-live="polite"></div>
-        <ul class="checks" hidden></ul>
-        <div class="scenes" role="group" aria-label="More to look at" hidden></div>
-        <div class="actions">
-          <button type="button" class="button" id="run">Run</button>
-          <a class="button" id="next" href="#${next ? next.id : 'finish'}">${next ? `Next: ${next.title.replace(/^Bonus: /, '').split(/[:?]/)[0]}` : 'See what you built'}</a>
-          <button type="button" class="small" id="stuck">Stuck?</button>
-        </div>
-      </div>
-      <p class="legend"><i class="ring"></i> where it should be <i class="got"></i> where your code puts it</p>
+  <aside class="result" aria-label="Your scene">
+    <div class="stage"><canvas width="480" height="360" ${view.stick === 'camera' ? 'tabindex="0" aria-label="Your scene. Arrow keys move the camera."' : 'role="img" aria-label="Your scene, drawn by your code"'}></canvas>
+      <button type="button" id="pause" aria-label="Pause"></button><p class="flag" hidden></p><p class="stale" hidden>Your last version that ran</p></div>
+    <div class="under">
+      <p class="now">${view.now}</p>
+      ${view.squares ? '' : legend}
       <div class="ride"></div>
+      <button type="button" class="small down" data-code>Go to the code</button>
     </div>
-    <div class="low scroller">
+  </aside>
+  <section class="low scroller" aria-label="Your code">
+    <div class="pair">
       <div class="bench">
         ${wire('in', `from ${view.from}`)}
         <div class="editor"></div>
         ${wire('out', `on to ${view.to}`)}
         <i class="drop" aria-hidden="true"></i>
       </div>
-      <div id="help"></div>
-      <button type="button" class="quiet" id="reset">Start over</button>
-      ${skipped ? '<p class="skipped">The pieces with a dashed frame are ours. Yours replace them when you finish those chapters.</p>' : ''}
+      ${view.squares ? `<div class="squares"><div class="stage"><canvas width="480" height="360" role="img" aria-label="Squares, each with the score your code gives it"></canvas></div>${legend}</div>` : ''}
     </div>
+    <div id="result" aria-live="polite"></div>
+    <ul class="checks" hidden></ul>
+    <div class="actions">
+      <button type="button" class="button" id="run">Run</button>
+      <a class="button" id="next" href="#${next ? next.id : 'finish'}">${next ? `Next: ${next.title.replace(/^Bonus: /, '').split(/[:?]/)[0]}` : 'See what you built'}</a>
+      ${view.game ? `<button type="button" class="small game">\u2191 ${view.game[1]}</button>` : ''}
+      <button type="button" class="small" id="stuck">Stuck?</button>
+      <button type="button" class="quiet" id="reset">Start over</button>
+    </div>
+    <div id="help"></div>
+    ${skipped ? '<p class="skipped">You skipped a few chapters, so the scene uses our code for those. Yours replaces it when you finish them.</p>' : ''}
   </section>
 </div>`;
   }
 
-  // The right side of the page has a mood, which decides what is visible (see "the panel" in style.css):
+  // The page has a mood, which decides what is visible (see "moods" in style.css):
+  //   before   the reader is in the lesson, and the result shows what the last chapter ended with
   //   todo     rings to hit, one task, Run
   //   wrong    the same, plus one sentence about what the picture shows
   //   won      the piece flies into the machine
-  //   play     the picture is alive: Next, the ride, more scenes, and what-ifs in the code
+  //   play     the scene is alive: Next, the ride, and what-ifs in the code
   //   whatif   someone else's change is in the reader's code, for a moment
   function chapterPage(c) {
     const n = CHAPTERS.indexOf(c) + 1;
     const view = VIEWS[n];
-    const bonus = BONUS[c.id];
     const mine = (saved[c.id] ||= { code: c.starter });
     main.innerHTML = chapterHtml(c, n);
     Yours.page(c.names.at(-1));
@@ -327,12 +333,24 @@
 
     // ---------- the picture ----------
 
-    const begin = view.test || view.scenes[0][0];
-    const state = freshState({ chapter: n, scene: view.first || begin, drift: Boolean(view.drift), compare: false });
-    if (view.loop && !CALM) state.t = view.loop[0];
-    if (view.first) state.t = 5.4; // chapter 4: the triangle is just cut out
+    const state = freshState({ lesson: n });
+    const home = n >= 3 ? HOME : { x: 0, y: 0, z: 0 };
+    // Draws the scene with the functions up to chapter k.
+    const drawAs = (k) => { state.chapter = k; state.scene = k === 1 ? 'cube' : 'everything'; };
+    drawAs(passed(c) ? n : Math.max(1, n - 1));
+    if (n > 3) { Object.assign(state.camera.position, HOME); state.t = n === 8 ? -1.2 : 1.2; state.hold = !passed(c) || n === 4; } // the crates show two sides then, and in chapter 8 bright ones
+    else if (passed(c)) Object.assign(state.camera.position, home);
     const viewer = makeViewer(canvas, state);
-    const ride = attachRide(viewer, state, { onMove: (s, id) => main.querySelector('.work').toggleAttribute('data-away', id !== null), current: c.id });
+    // The rings and dots are on the scene, or on the squares next to the code.
+    const squares = main.querySelector('.squares .stage');
+    // On a narrow screen the squares are pinned next to the scene, so you see both while you type.
+    const narrow = matchMedia('(max-width: 960px)');
+    const seat = () => { if (squares) main.querySelector(narrow.matches ? '.result' : '.pair').append(squares.parentNode); };
+    seat();
+    narrow.addEventListener('change', seat);
+    const bench = squares ? freshState({ chapter: n, scene: view.squares[0], follow: { object: 0, corner: 2 } }) : state;
+    const second = squares && makeViewer(squares.querySelector('canvas'), bench, { second: true });
+    const ride = attachRide(viewer, state, { onMove: (s, id) => work.toggleAttribute('data-away', id !== null), current: c.id });
     if (view.sun) addSun(stage, state);
     const release = steer(canvas, [], state);
     if (view.stick === 'camera') addStick(stage, 'Walk around', false, ({ x, y }) => { state.push = x || y ? { x, y } : null; if (state.push) state.drift = false; });
@@ -341,24 +359,40 @@
       addStick(stage, 'Push the crate away', true, ({ y }) => { speed = y; });
       state.update = (dt) => { state.distance = clamp(state.distance + speed * dt * 5, 2.5, 14); };
     }
-    const marks = new Marks(stage, () => stage.scrollIntoView({ block: 'nearest' }));
-    const legend = main.querySelector('.legend');
-    if (n >= 4) legend.innerHTML = '<i class="ring"></i> the color it should have';
+    const marks = new Marks(squares || stage);
+
+    // The scene gets ready for the exercise, and goes back to normal after it.
+    function pose() {
+      drawAs(n);
+      Object.assign(state, { part: view.part, hold: view.hold, swing: CALM ? null : view.swing, drift: view.drift, goal: view.shot || null });
+      bench.compare = true;
+      ride.restart();
+    }
+    function relax() {
+      Object.assign(state, { part: null, hold: n === 4, swing: null, drift: false });
+      if (n >= 3) state.goal = { ...home };
+      bench.compare = false;
+      marks.clear();
+    }
+    // The other half of an exercise in two parts.
+    function partTwo() {
+      if (view.squares) bench.scene = view.squares[1];
+      else { state.part = view.part2; state.goal = { ...home }; }
+    }
 
     // The values around and inside the reader's function, for the mark in focus. After passing: for the followed corner.
     const [inBox, outBox] = ['.in code', '.out code'].map((s) => main.querySelector(s));
     const put = (el, html) => { if (el.said !== html) el.innerHTML = el.said = html; };
     let slow = 0;
     let found = [];
-    state.changed = () => { if (n > 3 || CALM) marks.changed(); }; // up to chapter 3 the dots fly along with the picture
-    state.drawn = (frame) => {
-      const now = performance.now(), dt = Math.min(0.1, (now - (state.before || now)) / 1000);
-      state.before = now;
-      if (view.loop && work.dataset.mood === 'before' && state.t > view.loop[1]) state.t = view.loop[0]; // no waiting for something to happen
-      if (frame.marks && state.compare) marks.show(found = frame.marks, dt, frame.ghost);
+    bench.changed = () => { if (n > 3 || CALM) marks.changed(); }; // up to chapter 3 the dots fly along with the picture
+    bench.drawn = (frame) => {
+      const now = performance.now(), dt = Math.min(0.1, (now - (bench.before || now)) / 1000);
+      bench.before = now;
+      if (frame.marks && bench.compare) marks.show(found = frame.marks, dt, frame.ghost);
       if (now - slow < 90) return; // numbers that change 60 times a second can't be read
       slow = now;
-      const m = state.compare && found[marks.focus];
+      const m = bench.compare && found[marks.focus];
       const call = m ? m.call : frame.trace?.call;
       if (!call) return;
       put(inBox, wroteInputs(call.inputs));
@@ -406,6 +440,7 @@
       const code = editor.value;
       const on = handlers(code);
       viewer.load(parts(code), true, { ...on, checks: (checks) => { pour(); if (grade) on.checks(checks); } });
+      second?.load(parts(code), false);
     }
 
     // Runs while you type. It doesn't interrupt: only when you stop for a while does it say what it sees.
@@ -421,6 +456,7 @@
         if (!playing()) { setMood('todo'); say(task()); }
         const on = handlers(code);
         const later = (what) => { clearTimeout(nag); nag = setTimeout(what, 1500); };
+        second?.attempt(parts(code), { checks() {}, broken() {}, error() {} });
         viewer.attempt(parts(code), {
           ...on,
           broken: (message, line) => { stale.hidden = false; annotate({}); pour(line || 1); later(() => on.error(message, line)); },
@@ -454,7 +490,7 @@
             part = 2;
             get('help').innerHTML = ''; // those hints were about part 1
             work.classList.add('cheer'); // time to enjoy part 1, without rings
-            setTimeout(() => { work.classList.remove('cheer'); if (work.isConnected && !playing()) showScene(view.part2); }, CALM ? 0 : 4000);
+            setTimeout(() => { work.classList.remove('cheer'); if (work.isConnected && !playing()) partTwo(); }, CALM ? 0 : 4000);
           }
           // Part 2 still holds the starter code, so don't call it wrong yet.
           const waiting = half && (first.state === 'next' || (c.parts.second && bare(code).includes(bare(c.parts.second))));
@@ -491,13 +527,11 @@
       const wait = (ms) => new Promise((done) => { setTimeout(done, CALM ? 0 : ms); });
       await wait(n === 8 ? 1900 : n <= 3 ? 1000 : 650);
       if (!work.isConnected) return;
-      state.compare = false;
-      if (view.passScene) { marks.clear(); showScene(view.passScene); }
-      if (n === 5 && !CALM) state.fill = 0; // the crates turn solid, one triangle after another
-      await wait(n === 5 ? 3600 : view.passScene ? 500 : 0);
+      relax();
+      if (n === 5 && !CALM) state.fill = 0; // the scene turns solid, one triangle after another
+      await wait(n === 5 ? 3600 : n > 3 ? 900 : 300);
       if (!work.isConnected) return;
-      const hole = document.querySelector('nav .hole button');
-      reach(hole);
+      const hole = document.querySelector('nav .hole');
       await flyInto(canvas, hole);
       if (!work.isConnected) return;
       strip.snap(STAGES.find((s) => s.chapter === n).id);
@@ -516,30 +550,22 @@
 
     function play() {
       setMood('play');
-      state.compare = false;
-      marks.clear();
-      if (state.scene === view.test) showScene(view.passScene);
+      if (bench.compare) relax();
+      if (view.squares) bench.scene = view.squares[1];
       Yours.reach(Yours.WORKS);
       say(c.done);
-      const scenes = [...view.scenes.filter(([id]) => id !== 'ahead'), ...(bonus ? [[bonus.scene, bonus.name]] : [])];
-      const box = main.querySelector('.scenes');
-      box.hidden = scenes.length < 2 && !view.game;
-      box.innerHTML = scenes.length < 2 ? '' : scenes.map(([id, name]) => `<button type="button" data-scene="${id}" aria-pressed="${id === state.scene}">${name}</button>`).join('');
-      for (const b of box.children) b.onclick = () => { showScene(b.dataset.scene); say(bonus?.scene === b.dataset.scene ? bonus.text : c.done); };
-      if (view.game) { // the drawing in the lesson now runs on this code, and has something new to do
-        const b = html(box, `<button type="button" class="game">\u25c2 ${view.game[1]}</button>`);
-        b.onclick = () => {
-          const figure = main.querySelector(`[data-fig=${view.game[0]}]`);
-          Yours.games[view.game[0]]?.();
-          figure.querySelector('.stage3d, .toy').scrollIntoView({ block: 'center', behavior: CALM ? 'auto' : 'smooth' });
-        };
-      }
       annotate({});
+      if ('coding' in work.dataset) main.querySelector('.actions').scrollIntoView({ block: 'nearest', behavior: CALM ? 'auto' : 'smooth' });
     }
+    // The drawing in the lesson now runs on this code, and has something new to do.
+    if (view.game) main.querySelector('.game').onclick = () => {
+      Yours.games[view.game[0]]?.();
+      main.querySelector(`[data-fig=${view.game[0]}]`).querySelector('.stage3d, .toy').scrollIntoView({ block: 'center', behavior: CALM ? 'auto' : 'smooth' });
+    };
 
     // ---------- what if ----------
 
-    let whatIfs = [], before = null; // before: the scene to come back to
+    let whatIfs = [];
     editor.chips.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -548,10 +574,9 @@
       if (editor.value !== mine.passed && !w.ours) whatIfs = whatIfsFor(c, mine.passed);
       trying = w;
       setMood('whatif');
-      if (view.whatIf) { before = state.scene; showScene(view.whatIf); }
-      else if (bonus && state.scene === bonus.scene) showScene(view.passScene || view.scenes[0][0]);
       editor.show(w.code);
       logs = [];
+      second?.load(parts(w.code), false);
       viewer.load(parts(w.code), false, { error: (message) => say(escapeHtml(inPlainWords(message))) });
       setFlag(w.question[0].toUpperCase() + w.question.slice(1));
       pour();
@@ -565,30 +590,19 @@
       setFlag('');
       editor.show(null);
       setMood('play');
-      if (before) { showScene(before); before = null; }
       say(c.done);
-      if (reload) { viewer.load(parts(editor.value), false); pour(); }
+      if (reload) { viewer.load(parts(editor.value), false); second?.load(parts(editor.value), false); pour(); }
       annotate({});
     }
 
-    // ---------- scenes, controls ----------
+    // ---------- controls ----------
 
     const showPause = () => {
-      pause.hidden = STILL.includes(state.scene);
+      pause.hidden = n === 1;
       pause.textContent = state.paused ? '\u25b6' : '\u275a\u275a'; pause.setAttribute('aria-label', state.paused ? 'Play' : 'Pause'); };
     pause.onclick = () => { state.paused = !state.paused; showPause(); };
-    function showScene(id) {
-      // The monkey looks at you at t = 0, so restart the clock when it appears.
-      if (id === 'monkey' && state.scene !== id && !CALM) state.t = 0;
-      if (id === 'closing') state.t = CALM ? 6 : 0; // from the first cut, or right after the third
-      state.scene = id;
-      ride.settled = false;
-      ride.ask(null);
-      showPause();
-      for (const o of main.querySelectorAll('[data-scene]')) o.setAttribute('aria-pressed', o.dataset.scene === id);
-    }
     // Words that lead to a drawing in the lesson.
-    result.addEventListener('click', (e) => { const to = e.target.dataset.see; if (to) main.querySelector(`[data-fig=${to}]`).closest('figure').scrollIntoView({ block: 'start', behavior: CALM ? 'auto' : 'smooth' }); });
+    work.addEventListener('click', (e) => { const to = e.target.dataset.see; if (to) main.querySelector(`[data-fig=${to}]`).closest('figure').scrollIntoView({ block: 'start', behavior: CALM ? 'auto' : 'smooth' }); });
     get('run').onclick = () => { wake(); run(true); };
 
     // One button, one step further each time: the hints, then the answer.
@@ -617,8 +631,20 @@
       }
     };
 
-    Yours.onPlay = () => { if (playing()) showScene(view.passScene || view.scenes[0][0]); };
-    const forget = addPages();
+    const pages = addPages();
+    work.addEventListener('click', (e) => { if (e.target.closest('[data-code]')) pages.toCode(); });
+    // "Go to the code" is only there while the code isn't.
+    const coding = new IntersectionObserver(([e]) => { work.toggleAttribute('data-coding', e.isIntersecting); }, { rootMargin: '0px 0px -80px' });
+    coding.observe(main.querySelector('.low'));
+    // While someone is busy with a drawing in the lesson, the scene keeps still.
+    let quiet = 0;
+    const hush = (e) => {
+      clearTimeout(quiet);
+      state.hush = Boolean(e?.target.closest?.('article figure'));
+      if (state.hush) quiet = setTimeout(hush, 4000);
+    };
+    for (const type of ['pointerdown', 'keydown']) work.addEventListener(type, hush);
+    work.addEventListener('pointermove', (e) => { if (e.buttons && state.hush) hush(e); });
     // The exercise waits until the reader gets to "Your turn", touches it, or has begun already.
     // Until then the drawing in the lesson is the only thing that asks for something.
     const turn = [...main.querySelectorAll('article h2')].find((h) => h.textContent.startsWith('Your turn'));
@@ -627,35 +653,23 @@
       if (!work.isConnected || work.dataset.mood !== 'before') return;
       arrived.disconnect();
       strip.quiet = false;
-      state.compare = true;
       setMood('todo');
-      get('run').textContent = 'Run';
       say(task());
-      if (state.scene !== begin) showScene(begin);
+      if (!passed(c)) pose();
     }
     work.addEventListener('pointerdown', (e) => { if (e.target.closest('.low')) wake(); });
     work.addEventListener('focusin', (e) => { if (e.target.closest('.low')) wake(); });
 
     setMood('before');
     strip.quiet = !passed(c);
-    get('run').textContent = 'Go to the code';
-    say(view.now);
+    say(task());
     if (passed(c) || bare(mine.code) !== bare(c.starter)) wake(); else arrived.observe(turn);
     begun();
     showPause();
-    if (passed(c)) { whatIfs = whatIfsFor(c, mine.passed); if (view.passScene) showScene(view.passScene); play(); }
+    if (passed(c)) { whatIfs = whatIfsFor(c, mine.passed); play(); }
     run(false);
-    stopPage = () => { arrived.disconnect(); strip.quiet = false; clearTimeout(timer); clearTimeout(nag); viewer.stop(); release(); forget(); };
+    stopPage = () => { narrow.removeEventListener('change', seat); arrived.disconnect(); coding.disconnect(); strip.quiet = false; clearTimeout(timer); clearTimeout(nag); clearTimeout(quiet); viewer.stop(); second?.stop(); release(); pages.forget(); };
     return viewer.first;
-  }
-
-  // Slides the map (and only the map: the page must stay where it is) until a cell is in view.
-  function reach(cell) {
-    let box = cell?.parentElement;
-    while (box && box.scrollWidth <= box.clientWidth) box = box.parentElement;
-    if (!box || box === document.documentElement || box === document.body) return;
-    const [a, b] = [cell.getBoundingClientRect(), box.getBoundingClientRect()];
-    box.scrollLeft += Math.min(0, a.left - b.left) + Math.max(0, a.right - b.right);
   }
 
   function route() {

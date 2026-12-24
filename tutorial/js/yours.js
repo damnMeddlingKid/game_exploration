@@ -17,11 +17,11 @@
 const Yours = {
   STARTED: 1, // the code is no longer the starter code
   WORKS: 2, // it has passed once
-  phase: 0, name: '', questions: new Map(), waiting: [], games: {}, watchers: [], onPlay: null,
+  phase: 0, name: '', questions: new Map(), waiting: [], games: {}, watchers: [],
 
   // ---------- for the page ----------
 
-  page(name) { Object.assign(this, { phase: 0, name, questions: new Map(), waiting: [], games: {}, watchers: [], onPlay: null }); },
+  page(name) { Object.assign(this, { phase: 0, name, questions: new Map(), waiting: [], games: {}, watchers: [] }); },
   reach(phase) {
     if (phase <= this.phase) return;
     this.phase = phase;
@@ -55,7 +55,6 @@ const Yours = {
       if (open) return;
       open = true;
       html(el.querySelector('.stage3d, .toy'), `<p class="runs">runs on your <b>${this.name}</b></p>`);
-      this.onPlay?.();
       start();
     };
   },

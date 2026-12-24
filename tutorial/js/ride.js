@@ -459,7 +459,7 @@ function tellStop(trace, id, pinned) {
     case 'sides': return trace.scores ? 'Is the pixel on the right of each side? <span class="y">+</span> is yes, <span class="x">\u2212</span> is no.' : 'Your <code>edge</code> will color this window.';
     case 'project': return n > 3 ? `Where the line to your eye crosses the window: pixel ${v('project')}.` : 'Rings: where the lines cross the window. Dots: where your code puts them.';
     case 'view': return `The world slid over, so you are at (0, 0, 0). Measured from you: ${v('view')}.`;
-    case 'world': return n >= 3 ? `Everything in its place: ${v('world')}. Drag the eye, and this doesn't change.` : `Every crate goes to its place. This corner is now at ${v('world')}.`;
+    case 'world': return n >= 3 ? `Everything in its place: ${v('world')}. Drag the eye, and this doesn't change.` : `Everything goes to its place. This corner is now at ${v('world')}.`;
     case 'corner': return n === 1 ? `One corner of the crate, measured from your eye: ${v('corner')}.`
       : `It all starts with corner ${v('corner')} in the ${thing}'s own list.${thing === 'crate' ? ' Pull it.' : ''}`;
   }
@@ -476,8 +476,6 @@ class Ride {
     this.wide = wide;
     this.row = row;
     this.onMove = onMove || (() => {});
-    this.stops = stopsOf(state.chapter);
-    this.end = this.stops.length - 1;
     this.final = stage.querySelector('canvas');
     this.box = stage;
     this.look = { yaw: 0, pitch: 0 };
@@ -514,6 +512,15 @@ class Ride {
     this.backButton.onclick = () => { this.stopTour(); this.step(-1); };
     this.onButton.onclick = () => { this.stopTour(); this.step(1); };
     this.pressing();
+    this.restart();
+  }
+
+  // The picture is now drawn with the functions of another chapter, so there are other stops.
+  restart() {
+    this.stops = stopsOf(this.state.chapter);
+    this.end = this.stops.length - 1;
+    this.touring = this.settled = false;
+    this.goal = this.asked = null;
     this.jump(this.end);
   }
 

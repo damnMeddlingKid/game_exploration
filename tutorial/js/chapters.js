@@ -7,6 +7,8 @@
 const fig = (name, caption) => `<figure><figcaption>${caption}</figcaption><div data-fig="${name}"></div></figure>`;
 // A button in the text next to the viewer that scrolls to a drawing in the lesson.
 const see = (name, words) => `<button type="button" class="see" data-see="${name}">${words}</button>`;
+// And one that goes to the code.
+const toCode = '<button type="button" class="see" data-code>Go to the code</button>';
 const X = (s) => `<b class="x">${s}</b>`;
 const Y = (s) => `<b class="y">${s}</b>`;
 const Z = (s) => `<b class="z">${s}</b>`;
@@ -56,7 +58,7 @@ ${fig('projection', 'Move the pink pin until the line hits the treetop.')}
     step: 'World',
     names: ['localToWorld'],
     lesson: `
-<p>Your crates should spin on the spot. Instead, they fly past you. Find out why:</p>
+<p>Your crates should spin on the spot. With the code as it is, they would fly past you instead. Find out why:</p>
 ${fig('spin', 'Get the crate into the yellow frame, with the same tilt. Turn the disc, or move the crate.')}
 <p>We give you that merry-go-round as a helper: <code>rotateY(point, angle)</code> returns the point, turned around (0, 0, 0). So spin a crate while its own middle is at (0, 0, 0), and move it to its place afterwards.</p>
 <h2>One list, many crates</h2>
@@ -67,10 +69,10 @@ ${fig('spaces', 'Stamp a few crates. Then pull the pink corner of the list.')}
 <li><strong>World space</strong>: measured from one spot that everything shares. For now, that's where you stand.</li>
 </ul>
 <h2>Your turn</h2>
-<p>Rewrite <code>localToWorld</code> so the crates spin in place. The <code>object</code> is one of the crates. <code>object.position</code> has an x, y and z, and <code>object.angle</code> is how far it has turned (6.28 is once around).</p>`,
+<p>Rewrite <code>localToWorld</code> so everything turns in place. The <code>object</code> is a crate, the monkey or the floor. <code>object.position</code> has an x, y and z, and <code>object.angle</code> is how far it has turned (6.28 is once around).</p>`,
     starter: `function localToWorld(point, object) {
-  // This makes the crates fly past you.
-  // TODO: make them spin in place.
+  // This makes things fly past you.
+  // TODO: make them turn in place.
   const moved = {
     x: point.x + object.position.x,
     y: point.y + object.position.y,
@@ -90,7 +92,7 @@ ${fig('spaces', 'Stamp a few crates. Then pull the pink corner of the list.')}
     z: spun.z + object.position.z,
   };
 }`,
-    done: 'Three crates from one list of 8 corners. Now build something with it in the lesson.',
+    done: 'Everything is in its place, and both crates come from one list of 8 corners. Now build something with it in the lesson.',
   },
   {
     id: 'view',
@@ -133,14 +135,14 @@ ${fig('cameraLie', 'Drive the camera until the pink crate is <span>1 to your rig
     names: ['dot', 'edge'],
     parts: { first: 3, hint: 1, done: 'Your dot knows ahead from behind.', task: `Now <code>edge</code>: green on the right of the line, red on the left. ${see('steer', 'How?')}`, second: 'const ab = { x: b.x - a.x, y: b.y - a.y }; return 0;' },
     lesson: `
-<p>Now we make things solid. Look at the picture next to the code: three lines, and what is on the right of all three is a triangle. So we need code that knows <strong>left from right</strong>.</p>
+<p>Now we make things solid. A triangle is three lines, and what is on the right of all three. So we need code that knows <strong>left from right</strong>.</p>
 <h2>First: ahead or behind?</h2>
 <p>That's easier, and one small turn makes it left or right. You stand at <b>a</b> and look toward <b>b</b>. Every square has a score for how far ahead of you it is.</p>
 ${fig('field', 'Drag p around, and find three squares with a 0: not ahead, and not behind.')}
 <p>Where does the score come from? Watch the bars. The first multiplies how far the two arrows go ${X('sideways')}, and the second how far they go ${Y('up')}. If the arrows go the same way, that gives a plus. If they go opposite ways, it gives a minus. Add the two bars, and you have the score.</p>
 <p>This score is called the <strong>dot product</strong>.</p>
 <h2>Your turn, part 1</h2>
-<p>Write <code>dot</code>. It gets two arrows, each an <code>{ x, y }</code> object, and returns their score.</p>
+<p>Write <code>dot</code>. It gets two arrows, each an <code>{ x, y }</code> object, and returns their score. ${toCode}</p>
 <h2>Now: left or right?</h2>
 <p>Your <code>dot</code> tells ahead from behind. So turn the arrow until it points to your right. What is ahead of the arrow is now on your right.</p>
 ${fig('steer', 'Turn the yellow arrow until only the squares on your right are green.')}
@@ -188,7 +190,7 @@ ${fig('byhand', 'Paint every pixel that has its middle inside.')}
 ${fig('cuts', 'Walk from a to b to c and back. Press the three cuts, and everything on your left falls off.')}
 <p>We always list a triangle's corners clockwise, seen from the front. From behind they run the other way around, so backs are never painted.</p>
 <h2>Your turn</h2>
-<p><code>insideTriangle</code> gets three corners and a point. Ask your <code>edge</code> about all three sides: a to b, b to c, and c to a. Return <code>true</code> if every answer is 0 or more. Get one triangle right, and all the crates turn solid.</p>`,
+<p><code>insideTriangle</code> gets three corners and a point. Ask your <code>edge</code> about all three sides: a to b, b to c, and c to a. Return <code>true</code> if every answer is 0 or more. Get one triangle right, and your whole scene turns solid.</p>`,
     starter: `function insideTriangle(a, b, c, p) {
   // TODO: is p inside?
   return false;
@@ -202,7 +204,7 @@ ${fig('cuts', 'Walk from a to b to c and back. Press the three cuts, and everyth
          edge(b, c, p) >= 0 &&
          edge(c, a, p) >= 0;
 }`,
-    done: `Solid crates! Two triangles per side, all painted by ${see('cuts', 'your function')}.`,
+    done: `It's all solid now! 993 triangles, all painted by ${see('cuts', 'your function')}.`,
   },
   {
     id: 'shading',
@@ -218,7 +220,7 @@ ${fig('tilt', 'Drag the yellow arrow. Make the tile as bright as you can, then a
 ${fig('lamp', 'Turn the room light down, until you see the shape best.')}
 <p>That's the whole rule: 0.2, plus 0.8 times <code>facing</code>. One catch: the sun never takes light away. So a score below 0 counts as 0, and <code>Math.max(0, facing)</code> does that.</p>
 <h2>Your turn</h2>
-<p>Finish <code>brightness</code>. Your <code>dot</code> only knows x and y, so write out all three parts here: x, y and ${Z('z')}. You can drag the sun in the picture next to the code, too.</p>`,
+<p>Finish <code>brightness</code>. Your <code>dot</code> only knows x and y, so write out all three parts here: x, y and ${Z('z')}. You can drag the sun in your scene, too.</p>`,
     starter: `function brightness(normal, toLight) {
   // TODO: work out facing, with x, y and z.
   // Then return the light from the room plus the light from the sun.
@@ -234,7 +236,7 @@ ${fig('lamp', 'Turn the room light down, until you see the shape best.')}
                  normal.z * toLight.z;
   return 0.2 + 0.8 * Math.max(0, facing);
 }`,
-    done: `967 triangles, all ${see('lamp', 'lit by your code')}. But something is wrong around the eyes and ears.`,
+    done: `993 triangles, all ${see('lamp', 'lit by your code')}. But something is wrong around the eyes and ears.`,
   },
   {
     id: 'depth',
@@ -285,7 +287,7 @@ ${fig('slots', 'Drag along the list and let go at the right slot.')}
 ${fig('uv', 'Drag the pink point around. Which corner counts most?')}
 <p>Each corner knows its own spot in the image. For a pixel in between, we blend the three. How much a corner counts is its <strong>weight</strong>. The weights add up to 1, and we work them out for you.</p>
 <h2>Your turn, part 1: blend</h2>
-<p>Do what the bars do: weight &times; u for every corner, and add them up. Then the same for v, and return both.</p>
+<p>Do what the bars do: weight &times; u for every corner, and add them up. Then the same for v, and return both. ${toCode}</p>
 <h2>Your turn, part 2: straighten the floor</h2>
 <p>You could stop here. But part 1 bends a floor, and two more lines fix it. The weights are measured on the <em>screen</em>, and there the far part of a floor is squeezed into a thin strip.</p>
 ${fig('halfway', 'The pink line is halfway up the floor on the screen. Drag the yellow line to where that is on the real floor.')}
@@ -318,24 +320,23 @@ ${fig('halfway', 'The pink line is halfway up the floor on the screen. Drag the 
   },
 ];
 
-// The exercise panel. now: what is wrong with the picture, while the reader is still in the lesson, and `first` the
-// scene for that. task: the one thing to do. from, to: the pieces before and after the reader's function.
-// test: the scene until the chapter is passed, if it isn't the first of `scenes`.
+// The exercise. The result on the right opens with the scene as the last chapter left it. When the reader gets to
+// their turn, it is drawn with this chapter's function, too, and `shot` says where the camera goes for that.
+// now: what you see on the right until then. task: the one thing to do. from, to: the pieces before and after the
+// reader's function. part: what is special about the scene during the exercise (see `render` in runtime.js).
+// hold: the things keep still. swing: they turn back and forth between these two times.
+// squares: another picture, next to the code, with what is in it in part 1 and part 2 of the exercise.
+const HOME = { x: 0, y: 0.15, z: 1 }; // where the camera stands on the front page
+const CLOSE = { x: -1.8, y: 0, z: 2.25 }; // in front of the left crate, but not past the edge of the floor
 const VIEWS = {
-  1: { scenes: [['cube', 'Crate']], now: 'There should be a crate here. All you see is one dot in the middle.', task: 'Get the corners of the crate into their rings.', from: 'the crate\'s list of corners', to: 'the screen', stick: 'distance', game: ['projection', 'Throw crates'] },
-  2: { scenes: [['crates', 'Crates']], now: 'These crates should spin in place. But they come flying past.', loop: [-1.1, 1.6], task: 'Put the three crates in their places, and make them spin there.', from: 'the crate\'s list of corners', to: 'your project', game: ['spaces', 'Build'] },
-  3: { scenes: [['crates', 'Crates']], now: 'The camera is moving here. But nobody told your crates.', task: 'Make your crates keep up with the camera.', from: 'your localToWorld', to: 'your project', stick: 'camera', drift: true, game: ['cameraLie', 'Take photos'] },
-  4: { first: 'goal', scenes: [['ahead', 'Ahead'], ['closing', 'Three sides'], ['sides', 'One side']], part2: 'sides', passScene: 'closing', whatIf: 'sides', now: 'Three lines cut a triangle out of the screen. Your code will do this soon.', task: 'Your <code>dot</code> says 0 everywhere. Make the squares ahead of the arrow green, and those behind it red.', from: 'two corners and a square', to: 'chapter 5, which asks it about every pixel' },
-  5: { scenes: [['crates', 'Crates']], test: 'triangle', passScene: 'crates', now: 'Your crate is still see-through.', task: 'Fill the triangle, and nothing outside it.', from: 'your project', to: 'the screen', stick: 'camera' },
-  6: { scenes: [['normals', 'Crate'], ['monkey', 'Monkey']], passScene: 'monkey', now: 'Your crate, in one flat color. It doesn\'t look like a crate at all.', task: 'Give each side the brightness of its ring.', from: 'the model and the sun', to: 'the screen', stick: 'camera', sun: true },
-  7: { scenes: [['monkey', 'Monkey'], ['overlap', 'Two crates']], now: 'Something is wrong around the eyes and ears.', task: 'Let the nearest triangle win. The ring shows the color this pixel should have.', from: 'your insideTriangle', to: 'the screen', stick: 'camera' },
-  8: { scenes: [['crate', 'Crate'], ['floor', 'Floor'], ['everything', 'Everything']], part2: 'floor', passScene: 'everything', whatIf: 'floor', now: 'Every pixel of your crate copies the same spot of the picture.', task: 'Stick the picture on the crate. Every pixel should copy the color in its ring.', from: 'the model and its image', to: 'your brightness', stick: 'camera' },
-};
-
-// One more scene that opens when the chapter is passed. Chapters 1 to 3 have a game in the lesson instead.
-const BONUS = {
-  triangles: { scene: 'rain', name: 'Crate rain', text: '34 crates, 408 triangles, one function.' },
-  depth: { scene: 'ghosts', name: 'Ghost crates', text: 'Objects can even pass through each other. Every pixel sorts it out by itself.' },
+  1: { now: 'There should be a crate here. All you see is one dot in the middle.', task: 'Get the corners of the crate into their rings.', from: 'the crate\'s list of corners', to: 'the screen', stick: 'distance', game: ['projection', 'Throw crates'] },
+  2: { now: 'Your crate from chapter 1. Next, it gets company: a monkey, another crate and a floor.', task: 'Put everything in its place, and make it turn there.', from: 'the crate\'s list of corners', to: 'your project', swing: [-2.6, 2.6], game: ['spaces', 'Build'] },
+  3: { now: 'Your scene so far. Next, you get a camera, so you can walk around in it.', task: 'Make your scene keep up with the camera.', from: 'your localToWorld', to: 'your project', stick: 'camera', drift: true, game: ['cameraLie', 'Take photos'] },
+  4: { now: 'Your scene so far. It\'s made of lines, and you can see right through it.', squares: ['ahead', 'sides'], hold: true, shot: CLOSE, task: 'Your <code>dot</code> says 0 everywhere. Make the squares ahead of the arrow green, and those behind it red.', from: 'two corners and a square', to: 'chapter 5, which asks it about every pixel', stick: 'camera' },
+  5: { now: 'Your scene so far, and your code has found one triangle. Next, all of them.', part: 'triangle', hold: true, shot: CLOSE, task: 'Fill the triangle, and nothing outside it.', from: 'your project', to: 'the screen', stick: 'camera' },
+  6: { now: 'Your scene so far. It\'s solid, but the colors are random. Next: light.', part: 'normals', shot: CLOSE, task: 'Give each side the brightness of its ring.', from: 'the model and the sun', to: 'the screen', stick: 'camera', sun: true },
+  7: { now: 'Your scene so far. Something is wrong around the eyes and ears.', task: 'Let the nearest triangle win. The ring shows the color this pixel should have.', from: 'your insideTriangle', to: 'the screen', stick: 'camera' },
+  8: { now: 'Your scene so far. Only the pictures are missing.', part2: 'floor', hold: true, shot: CLOSE, task: 'Stick the picture on the crate. Every pixel should copy the color in its ring.', from: 'the model and its image', to: 'your brightness', stick: 'camera' },
 };
 
 // Small changes to try after passing. Guess first, then press.

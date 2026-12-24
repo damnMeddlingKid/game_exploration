@@ -889,9 +889,8 @@ FIGURES.depth = (el) => {
   };
   const copy = () => {
     if (!seen?.thumbs.depth) return;
-    const close = seen.scene === 'monkey'; // only the middle of the picture, because the rest is empty
     for (const c of cells) {
-      const i = close ? (59 - c.y) * 96 + 16 + c.x : (71 - Math.floor((c.y + 0.5) * 1.5)) * 96 + Math.floor((c.x + 0.5) * 1.5);
+      const i = (71 - Math.floor((c.y + 0.5) * 1.5)) * 96 + Math.floor((c.x + 0.5) * 1.5);
       c.saved = seen.thumbs.depth[i];
       c.rgb = c.saved < Infinity ? seen.thumbs.shade.subarray(i * 4, i * 4 + 3).reduce((list, v) => [...list, v], []) : null;
     }

@@ -12,17 +12,19 @@ Lessons:
 - `js/stage.js`: the small 3D engine under the 3D drawings and the ride
 - `js/yours.js`: lets the drawings run on the reader's own functions, and keeps the drawing on the crates
 
+A chapter is a lesson with the code editor at its end, and the reader's scene next to it. The scene opens as the last chapter left it (see `VIEWS` in `js/chapters.js`).
+
 Exercises:
 
-- `js/runtime.js`: the rest of the renderer, the scenes and the checks. It runs in a Web Worker, around the reader's code
+- `js/runtime.js`: the rest of the renderer, the scene and the checks. It runs in a Web Worker, around the reader's code. All chapters share one scene, the list in `workspace`
 - `js/runner.js`: makes that worker and talks to it, so an endless loop can't freeze the page
-- `js/viewer.js`: the canvas that shows the worker's pictures, the camera keys and the sun
+- `js/viewer.js`: the canvas on the right that shows the worker's pictures, the camera keys and the sun
 - `js/bench.js`: rings and dots on the picture, live inputs and outputs, what-ifs, the stick
 - `js/editor.js`: the code editor
 
 The journey:
 
-- `js/machine.js`: the stages of the pipeline, and the map of them on top of the page
+- `js/machine.js`: the stages of the pipeline, and the row of them on top of the page
 - `js/ride.js`: pulling back from the picture and riding through the pipeline, in 3D
 - `js/playground.js`: the last page, a scene to arrange and save
 
